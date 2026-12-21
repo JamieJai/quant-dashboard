@@ -168,3 +168,43 @@ def progress() -> dict[str, Any]:
 def kill_switch() -> dict[str, Any]:
     d = read_json(settings.kill_switch) or {}
     return {"status": d.get("status"), "validated_at_utc": d.get("validated_at_utc")}
+
+
+def champion_picks() -> dict[str, Any]:
+    """Latest frozen-champion pre-open picks: what the forward test scores and Telegram sends."""
+    sig_dir = settings.phoenix_root / "data/research/champion_forward_signals"
+    uni_dir = settings.phoenix_root / "data/research/phoenix_champion_paper_universe"
+    files = sorted(uni_dir.glob("????-??-??.json"))
+    if not files:
+        return {"market_date": None, "slots": []}
+    universe = read_json(files[-1]) or {}
+    signal = read_json(sig_dir / files[-1].name) or {}
+    picks = {str(t).upper() for t in universe.get("tickers") or []}
+    slots = []
+    for s in signal.get("selected_slots") or []:
+        pf = s.get("preopen_filter") or {}
+        slots.append(
+            {
+                "rank": s.get("rank"),
+                "ticker": s.get("ticker"),
+                "selected": str(s.get("ticker", "")).upper() in picks,
+                "score": to_float(s.get("final_rank_score")),
+                "confidence": to_float(s.get("confidence_score")),
+                "risk": to_float(s.get("risk_score")),
+                "sector_etf": s.get("sector_etf"),
+                "regime": s.get("regime"),
+                "filter_reason": pf.get("filter_reason"),
+            }
+        )
+    telegram = read_json(settings.phoenix_root / "reports/operations/champion_telegram/status_latest.json")
+    return {
+        "market_date": universe.get("market_date"),
+        "source_market_date": signal.get("source_market_date"),
+        "champion_id": signal.get("champion_id"),
+        "cash_slots": universe.get("cash_slots"),
+        "intended_slots": universe.get("intended_slots"),
+        "execution_contract": signal.get("execution_contract"),
+        "slots": slots,
+        "telegram": telegram,
+        "file": file_info(files[-1]),
+    }

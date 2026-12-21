@@ -65,7 +65,13 @@ def build() -> dict[str, Any]:
             "conflict 원인 정리 후 sticky 플래그 해제 기준 정하기", key="collector")
 
     # --- US ---
-    if align.get("status") == "FAIL":
+    champion_telegram = systemd.unit_enabled("phoenix-champion-telegram.timer")
+    if align.get("status") == "FAIL" and champion_telegram:
+        add("info", "us", "미국 데일리 텔레그램 = 챔피언 픽 (레거시 랭킹 대체됨)",
+            "매일 장 전(뉴욕 08:15)에 포워드 검증 중인 챔피언의 픽이 그대로 발송됨. "
+            "단, 텔레그램 봇의 /top 명령은 여전히 레거시 설정(" + ", ".join(align.get("blocking_mismatches") or []) + ")으로 계산됨.",
+            "/top 결과는 검증된 픽이 아님", key="alignment")
+    elif align.get("status") == "FAIL":
         add("serious", "us", "텔레그램 21:00 미국 랭킹 ≠ 검증 중인 챔피언",
             "포워드 검증은 고정 챔피언 픽을 채점하지만, 매일 받는 랭킹은 다른 모델 파일·XGB 가중치 0.3·실행 필터 미적용으로 생성됨. "
             "불일치: " + ", ".join(align.get("blocking_mismatches") or []),
@@ -140,7 +146,7 @@ def build() -> dict[str, Any]:
             "progress": {"n": int(ex.get("n") or 0), "unit": "비중첩 7일 창"},
             "headline": f"SPY 대비 {_f(ex.get('mean'))} / 창", "abs": f"절대 {_f(pn.get('mean'))} / 창",
             "verdict": NO_EDGE if (ex.get("t_stat") or 0) < 2 else PASSED,
-            "note": "랭킹 텔레그램과 설정 불일치" if align.get("status") == "FAIL" else None,
+            "note": None if champion_telegram or align.get("status") != "FAIL" else "랭킹 텔레그램과 설정 불일치",
         },
         {
             "id": "us_shadow_v2", "market": "us", "name": "미국 섀도 포트폴리오 V2",

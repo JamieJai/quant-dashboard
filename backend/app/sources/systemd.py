@@ -116,3 +116,7 @@ def active_cron_lines(needle: str) -> list[str]:
     """Uncommented crontab lines of the current user that mention `needle`."""
     out = _run(["crontab", "-l"])
     return [ln for ln in out.splitlines() if needle in ln and not ln.lstrip().startswith("#")]
+
+
+def unit_enabled(unit: str) -> bool:
+    return _run(["systemctl", "--user", "is-enabled", unit]).strip() == "enabled"

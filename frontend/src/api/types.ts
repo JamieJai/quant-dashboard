@@ -69,6 +69,17 @@ export interface UsData {
     checks: Record<string, { passed: boolean; actual: unknown; required: unknown }>;
   };
   ranking: { date: string | null; rows: Record<string, string>[]; file?: FileInfo };
+  picks: {
+    market_date: string | null;
+    source_market_date: string | null;
+    champion_id: string | null;
+    cash_slots: number | null;
+    intended_slots: number | null;
+    execution_contract: { take_profit: number; stop_loss: number; hold_days: number; max_gap_open: number } | null;
+    slots: { rank: number; ticker: string; selected: boolean; score: number | null; confidence: number | null; risk: number | null; sector_etf: string | null; regime: string | null; filter_reason: string | null }[];
+    telegram: { status: string; sent_at_kst: string; recipients: number; market_date: string } | null;
+    telegram_enabled: boolean;
+  };
   shadow: {
     status: string;
     prospective_start: string;

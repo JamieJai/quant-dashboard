@@ -11,6 +11,7 @@ client = TestClient(app)
 def _no_units(monkeypatch):
     monkeypatch.setattr(systemd, "units", lambda: [])
     monkeypatch.setattr(systemd, "active_cron_lines", lambda needle: [])
+    monkeypatch.setattr(systemd, "unit_enabled", lambda unit: False)
 
 
 def test_health():
@@ -74,3 +75,20 @@ def test_systemd_parser(monkeypatch):
     monkeypatch.setattr(systemd, "_run", fake_run)
     rows = systemd.units()
     assert len(rows) == 1 and rows[0]["health"] == "failed" and rows[0]["next_run"].startswith("Tue")
+
+
+def test_alignment_downgraded_when_champion_telegram_is_on(monkeypatch):
+    _no_units(monkeypatch)
+    monkeypatch.setattr(systemd, "unit_enabled", lambda unit: True)
+    from app import main
+
+    main.overview.cache_clear()
+    d = client.get("/api/overview").json()
+    f = next(f for f in d["findings"] if f["id"] == "alignment")
+    assert f["severity"] == "info" and "챔피언 픽" in f["title"]
+
+
+def test_champion_picks():
+    d = client.get("/api/us").json()["picks"]
+    assert d["market_date"] == "2026-12-18"
+    assert [(s["ticker"], s["selected"]) for s in d["slots"]] == [("COHR", False), ("UUUU", True)]

@@ -58,6 +58,16 @@ _w(PHX / "reports/research/progress_latest.json", {"krx_r2_collection": {"ready_
 _w(PHX / "reports/ranking_2026-12-18.txt",
    "Rank | Ticker | Final | Reason\n 1 | ACMR   |  80.8 | test\n 2 | STX    |  74.4 | test\n")
 
+_w(PHX / "data/research/champion_forward_signals/2026-12-18.json", {
+    "champion_id": "C1", "source_market_date": "2026-12-17", "execution_contract": {"take_profit": 0.08},
+    "selected_slots": [
+        {"rank": 1, "ticker": "COHR", "final_rank_score": 73.9, "preopen_filter": {"filter_reason": "filtered_by_adverse_numeric"}},
+        {"rank": 4, "ticker": "UUUU", "final_rank_score": 71.3, "preopen_filter": {"filter_reason": None}},
+    ],
+})
+_w(PHX / "data/research/phoenix_champion_paper_universe/2026-12-18.json",
+   {"market_date": "2026-12-18", "tickers": ["UUUU"], "cash_slots": 4, "intended_slots": 5})
+
 # --- python-stock ---
 reb = STK / "results/rebalancer"
 _w(reb / "status_latest.json", {"inception_date": "2026-09-28", "return_since_start_pct": -5.0, "nav_krw": 9.5e6, "positions": {}})

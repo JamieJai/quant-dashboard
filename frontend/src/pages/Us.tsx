@@ -5,6 +5,14 @@ import { DivergingBars, LineSeriesChart } from "../components/charts";
 import { Card, Loading, Meter, StatTile, VerdictBadge } from "../components/ui";
 import { num, pct, rate, tone } from "../format";
 
+const FILTER_LABEL: Record<string, string> = {
+  filtered_by_adverse_numeric: "시장·섹터 조건 미달",
+  filtered_by_adverse_sector: "제외 섹터",
+  filtered_by_adverse_regime: "약세장 레짐",
+  filtered_by_min_price: "가격 미달",
+  filtered_by_min_dollar_volume: "거래대금 미달",
+};
+
 const CHECK_LABEL: Record<string, string> = {
   champion_identity: "챔피언 ID",
   model_directory: "모델 디렉터리",
@@ -31,6 +39,7 @@ export default function Us() {
   const last = c.curve[c.curve.length - 1];
   const tradeNet = c.trade_level.net_return;
   const h10 = data.h10;
+  const p = data.picks;
 
   return (
     <>
@@ -113,12 +122,17 @@ export default function Us() {
           </Card>
 
           <Card
-            title="텔레그램 랭킹 ↔ 챔피언 설정 일치"
+            title="레거시 랭킹(main.py) ↔ 챔피언 설정"
             meta={data.alignment.status === "PASS" ? "일치" : "불일치"}
           >
-            {data.alignment.status !== "PASS" && (
-              <div className="callout">21:00 텔레그램 랭킹은 위에서 검증 중인 챔피언과 <b>다른 설정</b>으로 계산됩니다. 랭킹의 실적은 검증된 적이 없습니다.</div>
-            )}
+            {data.alignment.status !== "PASS" &&
+              (p.telegram_enabled ? (
+                <div className="callout" style={{ borderColor: "var(--good)", background: "color-mix(in srgb, var(--good) 8%, transparent)" }}>
+                  데일리 텔레그램은 <b>챔피언 픽</b>으로 전환됨. 아래 불일치는 텔레그램 봇의 <b>/top 명령</b>(레거시 랭킹)에만 해당합니다.
+                </div>
+              ) : (
+                <div className="callout">21:00 텔레그램 랭킹은 위에서 검증 중인 챔피언과 <b>다른 설정</b>으로 계산됩니다. 랭킹의 실적은 검증된 적이 없습니다.</div>
+              ))}
             <table>
               <tbody>
                 {Object.entries(data.alignment.checks).map(([k, v]) => (
@@ -152,34 +166,42 @@ export default function Us() {
         </div>
 
         <div className="grid cols-3">
-          <Card className="span-2" title={`오늘의 텔레그램 랭킹 (${data.ranking.date ?? "–"})`} meta={<span className="badge b-neutral">미검증 설정</span>}>
+          <Card
+            className="span-2"
+            title={`챔피언 픽 · 미국 ${p.market_date ?? "–"} 장`}
+            meta={
+              p.telegram?.market_date === p.market_date && p.telegram?.status === "SENT"
+                ? `텔레그램 발송 ${p.telegram.sent_at_kst.slice(11, 16)}`
+                : p.telegram_enabled ? "텔레그램 발송 대기" : "텔레그램 미연동"
+            }
+            explain={`포워드 검증이 채점하는 바로 그 픽입니다. 기준 ${p.source_market_date ?? "–"} 종가 · 상위 5개 중 필터를 통과한 종목만 매수, 나머지 슬롯은 현금.`}
+          >
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr>
-                    {["#", "종목", "Final", "XGB", "적합도", "신뢰도", "진입", "익절", "손절", "근거"].map((h) => (
-                      <th key={h} className={["#", "종목", "근거"].includes(h) ? "" : "r"}>{h}</th>
-                    ))}
-                  </tr>
+                  <tr><th>#</th><th>종목</th><th>판정</th><th className="r">점수</th><th className="r">신뢰</th><th className="r">위험</th><th>섹터</th><th>탈락 사유</th></tr>
                 </thead>
                 <tbody>
-                  {data.ranking.rows.map((r) => (
-                    <tr key={r.Ticker}>
-                      <td>{r.Rank}</td>
-                      <td><b>{r.Ticker}</b></td>
-                      <td className="r">{r.Final}</td>
-                      <td className="r">{r.XGB}</td>
-                      <td className="r">{r.Suitability}</td>
-                      <td className="r">{r.Confidence}</td>
-                      <td className="r">{r.Entry}</td>
-                      <td className="r">{r.TP}</td>
-                      <td className="r">{r.SL}</td>
-                      <td className="muted" style={{ fontSize: 12 }}>{r.Reason}</td>
+                  {p.slots.map((s) => (
+                    <tr key={s.ticker}>
+                      <td>{s.rank}</td>
+                      <td><b>{s.ticker}</b></td>
+                      <td>{s.selected ? <span className="badge b-good">✓ 매수 후보</span> : <span className="badge b-neutral">○ 현금</span>}</td>
+                      <td className="r">{s.score?.toFixed(1) ?? "–"}</td>
+                      <td className="r">{s.confidence?.toFixed(0) ?? "–"}</td>
+                      <td className="r">{s.risk?.toFixed(0) ?? "–"}</td>
+                      <td>{s.sector_etf ?? "–"}</td>
+                      <td className="muted" style={{ fontSize: 12 }}>{s.selected ? "" : FILTER_LABEL[s.filter_reason ?? ""] ?? s.filter_reason ?? "–"}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            {p.execution_contract && (
+              <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+                규칙: 시가 진입 · 익절 {pct(p.execution_contract.take_profit, 0)} / 손절 {pct(-p.execution_contract.stop_loss, 0)} · 최대 {p.execution_contract.hold_days}일 · 시가 갭 {pct(p.execution_contract.max_gap_open, 0)} 초과 시 진입 안 함
+              </div>
+            )}
           </Card>
           <Card title="섀도 포트폴리오 V2 · 수집기">
             <dl className="kv">

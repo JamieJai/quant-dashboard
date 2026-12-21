@@ -28,6 +28,7 @@ us_bundle = _cached(lambda: {
     "champion": us.champion_forward(),
     "alignment": us.alignment(),
     "ranking": us.latest_ranking(),
+    "picks": {**us.champion_picks(), "telegram_enabled": systemd.unit_enabled("phoenix-champion-telegram.timer")},
     "shadow": us.shadow_portfolio(),
     "h10": us.h10(),
     "collector": us.collector(),
