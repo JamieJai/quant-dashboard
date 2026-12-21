@@ -1,0 +1,12 @@
+[Unit]
+Description=Quant dashboard: Claude market commentary (subscription login, no tools)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quant-dashboard/backend
+Environment=PATH=%h/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+ExecStartPre=%h/quant-dashboard/backend/.venv/bin/python -m app.jobs.briefing
+ExecStart=%h/quant-dashboard/backend/.venv/bin/python -m app.jobs.ai_brief
+TimeoutStartSec=600
+Nice=10

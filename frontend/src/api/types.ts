@@ -273,4 +273,9 @@ export interface MarketBrief {
   price_date: string | null; market_date?: string | null; regime?: string | null;
   indices: IndexRow[]; sectors: SectorRow[]; story: string[]; candidates: BriefCandidate[]; market_news: NewsItem[];
 }
-export interface Briefing { generated_at: string; errors: string[]; us: MarketBrief | null; kr: MarketBrief | null }
+export interface AiMarket {
+  headline: string; flow: string[]; news_read: string[]; signal_fit: string[]; risks: string[];
+  watch: { name: string; why: string; caution: string }[];
+}
+export interface AiBrief { generated_at: string; model: string; us: AiMarket | null; kr: AiMarket | null }
+export interface Briefing { generated_at: string; errors: string[]; us: MarketBrief | null; kr: MarketBrief | null; ai: AiBrief | null }

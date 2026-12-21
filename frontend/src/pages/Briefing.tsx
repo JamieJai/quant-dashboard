@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useBriefing } from "../api/client";
-import type { BriefCandidate, MarketBrief, NewsItem, SectorRow } from "../api/types";
+import type { AiBrief, AiMarket, BriefCandidate, MarketBrief, NewsItem, SectorRow } from "../api/types";
 import { LineSeriesChart } from "../components/charts";
 import { Card, Loading, Seg } from "../components/ui";
 import { num, pct, tone } from "../format";
@@ -125,11 +125,52 @@ function Detail({ c, m }: { c: BriefCandidate; m: Mkt }) {
   );
 }
 
-function Market({ b, m }: { b: MarketBrief; m: Mkt }) {
+function AiCard({ a, meta }: { a: AiMarket; meta: AiBrief }) {
+  const sec = (title: string, lines: string[]) =>
+    lines.length > 0 && (
+      <div style={{ marginTop: 10 }}>
+        <div className="ai-h">{title}</div>
+        {lines.map((l, i) => <p key={i} className="ai-p">{l}</p>)}
+      </div>
+    );
+  return (
+    <Card
+      title={`AI 시황 해설 · ${a.headline}`}
+      meta={`${meta.generated_at.replace("T", " ").slice(5, 16)} · Claude`}
+      explain="아래 숫자와 기사 제목만 보고 Claude가 쓴 해설입니다. 매매 지시가 아니며, 틀릴 수 있으니 근거 숫자를 함께 확인하세요."
+    >
+      <div className="grid cols-2">
+        <div>
+          {sec("시장 흐름", a.flow)}
+          {sec("뉴스와 숫자", a.news_read)}
+          {sec("신호와 시황", a.signal_fit)}
+        </div>
+        <div>
+          {a.watch.length > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <div className="ai-h">눈여겨볼 종목</div>
+              {a.watch.map((w) => (
+                <div key={w.name} className="ai-watch">
+                  <b>{w.name}</b>
+                  <p className="ai-p">{w.why}</p>
+                  <p className="ai-p muted">⚠ {w.caution}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          {sec("오늘 조심할 점", a.risks)}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function Market({ b, m, ai }: { b: MarketBrief; m: Mkt; ai: AiBrief | null }) {
   const [open, setOpen] = useState<string | null>(null);
   const id = (c: BriefCandidate) => c.ticker ?? c.code ?? "";
   return (
     <div className="grid" style={{ gap: 16 }}>
+      {ai?.[m] && <AiCard a={ai[m]!} meta={ai} />}
       <Card title="① 지금 시장 흐름" meta={`가격 기준 ${b.price_date ?? "–"}`}>
         <ol className="story">
           {b.story.map((s, i) => (
@@ -246,7 +287,7 @@ export default function Briefing() {
         />
       </div>
       {data.errors.length > 0 && <div className="callout">일부 데이터를 못 가져왔습니다: {data.errors.join(" / ")}</div>}
-      {b ? <Market b={b} m={m} /> : <div className="empty">{m === "us" ? "미국" : "한국"} 브리핑을 만들지 못했습니다.</div>}
+      {b ? <Market b={b} m={m} ai={data.ai} /> : <div className="empty">{m === "us" ? "미국" : "한국"} 브리핑을 만들지 못했습니다.</div>}
       <div className="muted" style={{ fontSize: 12, marginTop: 16, lineHeight: 1.6 }}>
         회귀 채널은 최근 60거래일 로그가격에 직선을 맞춘 선(회귀선)과 그 주변 ±1σ, ±2σ 범위입니다. "매매 가능선"은 상승 추세일 때
         -1σ부터 회귀선 사이를 말하고, 과거 가격의 통계적 위치일 뿐 미래 수익을 보장하지 않습니다. 하락 추세에서는 매매 가능선을 제시하지 않습니다.

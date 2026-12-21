@@ -78,7 +78,8 @@ def get_briefing() -> dict[str, Any]:
     data = read_json(settings.briefing_path)
     if not data:
         raise HTTPException(503, "briefing not built yet: run `python -m app.jobs.briefing`")
-    return {**data, "file": file_info(settings.briefing_path)}
+    ai = read_json(settings.briefing_path.parent / "ai_brief.json")
+    return {**data, "ai": ai, "file": file_info(settings.briefing_path)}
 
 
 @app.get("/api/system")
