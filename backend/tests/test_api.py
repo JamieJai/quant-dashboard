@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.sources import systemd
+
+client = TestClient(app)
+
+
+def _no_units(monkeypatch):
+    monkeypatch.setattr(systemd, "units", lambda: [])
+
+
+def test_health():
+    assert client.get("/api/health").json()["ok"] is True
+
+
+def test_overview_findings_and_board(monkeypatch):
+    _no_units(monkeypatch)
+    d = client.get("/api/overview").json()
+    titles = [f["title"] for f in d["findings"]]
+    assert any("≠" in t for t in titles), "alignment FAIL must surface"
+    assert any("절대수익은 마이너스" in t for t in titles)
+    sev = [f["severity"] for f in d["findings"]]
+    order = {"critical": 0, "serious": 1, "warning": 2, "info": 3}
+    assert sev == sorted(sev, key=order.get), "findings sorted by severity"
+    verdicts = {v["id"]: v["verdict"] for v in d["validation"]}
+    assert verdicts["kr_surge"] == "rejected"
+    assert verdicts["kr_pre_breakout"] == "failed"
+    assert verdicts["us_champion_7d"] == "no_edge"
+
+
+def test_us_curve_uses_non_overlapping_windows():
+    d = client.get("/api/us").json()
+    curve = d["champion"]["curve"]
+    # 08-04 overlaps the 08-03 window (ends 08-11) and must be skipped; 08-12 starts after it.
+    assert [p["date"] for p in curve] == ["2026-08-03", "2026-08-12"]
+    assert abs(curve[-1]["strategy"] - (1.02 * 0.99 - 1)) < 1e-9
+    assert [r["Ticker"] for r in d["ranking"]["rows"]] == ["ACMR", "STX"]
+
+
+def test_kr_bundle():
+    d = client.get("/api/kr").json()
+    nav = d["etf"]["nav_series"]
+    assert nav[-1]["069500"] == -0.1 and abs(nav[-1]["360750"] - 0.1) < 1e-9
+    trades = d["paper"]["trades"]
+    assert trades[-1]["cum_pnl_krw"] == 20000
+    assert [m["month"] for m in d["paper"]["monthly"]] == ["2026-08", "2026-09"]
+    assert d["screening"]["investors"][0]["top"][0]["streak_days"] == 14
+
+
+def test_unknown_api_is_404_and_spa_needs_build():
+    assert client.get("/api/nope").status_code == 404
+    assert client.get("/").status_code == 503
+
+
+def test_systemd_parser(monkeypatch):
+    out = {
+        "list": "x.service enabled\nx.timer enabled\n",
+        "show": (
+            "Id=x.service\nDescription=X\nActiveState=failed\nSubState=failed\nResult=exit-code\nExecMainStatus=1\n\n"
+            "Id=x.timer\nUnitFileState=enabled\nNextElapseUSecRealtime=Tue 2026-12-22 08:35:00 KST\n"
+        ),
+    }
+
+    def fake_run(args):
+        if "list-unit-files" in args:
+            return out["list"] if "--user" in args and "phoenix-*" in args else ""
+        return out["show"] if "--user" in args else ""
+
+    monkeypatch.setattr(systemd, "_run", fake_run)
+    rows = systemd.units()
+    assert len(rows) == 1 and rows[0]["health"] == "failed" and rows[0]["next_run"].startswith("Tue")

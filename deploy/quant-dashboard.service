@@ -1,0 +1,20 @@
+[Unit]
+Description=Quant Dashboard (read-only API + React UI)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/quant-dashboard/backend
+Environment=QD_PHOENIX_ROOT=%h/phoenix_ai_core_mvp
+Environment=QD_STOCK_ROOT=%h/python-stock
+ExecStart=%h/quant-dashboard/backend/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080 --proxy-headers
+Restart=on-failure
+RestartSec=5
+Nice=5
+# read-only by design: the dashboard never writes into the quant apps
+ProtectSystem=strict
+ReadOnlyPaths=%h/phoenix_ai_core_mvp %h/python-stock
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

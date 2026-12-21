@@ -1,0 +1,169 @@
+// Shapes returned by the FastAPI backend (backend/app). Keep in sync with the readers there.
+
+export type Severity = "critical" | "serious" | "warning" | "info";
+export type Verdict = "passed" | "accumulating" | "failed" | "rejected" | "no_edge";
+export type Market = "us" | "kr" | "ops";
+
+export interface Finding {
+  id: string;
+  severity: Severity;
+  market: Market;
+  title: string;
+  detail: string;
+  action: string | null;
+}
+
+export interface ValidationRow {
+  id: string;
+  market: Market;
+  name: string;
+  since: string | null;
+  evidence: string;
+  progress: { n: number | null; of?: number | null; unit: string };
+  headline: string;
+  abs: string | null;
+  verdict: Verdict;
+  note: string | null;
+}
+
+export interface Overview {
+  generated_at: string;
+  findings: Finding[];
+  finding_counts: Record<Severity, number>;
+  validation: ValidationRow[];
+  unit_health: Record<"ok" | "degraded" | "failed" | "disabled", number>;
+  r2_collection?: { ready_sessions: number; missing_session_dates: number; last_ready_session: string; status: string };
+}
+
+export interface Stat {
+  mean: number | null;
+  hit_rate: number | null;
+  n: number | null;
+  std: number | null;
+  t_stat: number | null;
+}
+
+export interface FileInfo {
+  path: string;
+  exists: boolean;
+  modified_at: string | null;
+  age_hours: number | null;
+}
+
+export interface UsData {
+  champion: {
+    status: string;
+    rule: string;
+    counts: { cash_weight: number; trades: number; exit_reasons: Record<string, number>; signal_dates_scored: number };
+    pending: { signal_date: string; bars_available: number; bars_required: number }[];
+    non_overlapping: Record<"portfolio_net" | "excess_vs_spy" | "excess_vs_universe" | "active_excess_vs_universe", Stat | null>;
+    trade_level: Record<"net_return" | "gross_return" | "excess_vs_spy", Stat | null>;
+    curve: { date: string; window_end: string; strategy: number; spy: number; window_strategy: number; window_spy: number; cash_slots: number; slots: number }[];
+    windows: { date: string; portfolio_net: number; spy_net: number; excess_vs_spy: number; cash_slots: number; slots: number }[];
+    file: FileInfo;
+  };
+  alignment: {
+    status: string;
+    champion_id: string;
+    blocking_mismatches: string[];
+    checks: Record<string, { passed: boolean; actual: unknown; required: unknown }>;
+  };
+  ranking: { date: string | null; rows: Record<string, string>[]; file?: FileInfo };
+  shadow: {
+    status: string;
+    prospective_start: string;
+    ledger: { closed_positions: number; mean_net_return: number; win_rate: number; observed_days: number; signals: Record<string, number>; execution_quote_rejection_rate: number } | null;
+  };
+  h10: {
+    status: string;
+    arms: Record<string, { event_sessions: number; event_sessions_required: number; events: number; status: string }>;
+    progress: { eligible_sessions: number; eligible_sessions_required: number; projected_minimum_date_if_no_outages: string; last_eligible_session: string };
+  };
+  collector: { status: string; metrics: Record<string, unknown>; file: FileInfo };
+  kill_switch: { status: string; validated_at_utc: string };
+}
+
+export interface EtfPosition {
+  name: string;
+  quantity: number;
+  close: number;
+  market_value_krw: number;
+  weight: number;
+  target_weight: number;
+  drift_pp: number;
+  cost_basis_krw: number;
+}
+
+export interface Trade {
+  code: string;
+  name: string;
+  sector: string | null;
+  entry_date: string;
+  exit_date: string;
+  exit_reason: string;
+  net_return_pct: number;
+  pnl_krw: number;
+  cum_pnl_krw: number;
+}
+
+export interface KrData {
+  etf: {
+    inception_date: string;
+    nav_date: string;
+    nav_krw: number;
+    cash_krw: number;
+    initial_capital_krw: number;
+    return_since_start_pct: number;
+    positions: Record<string, EtfPosition>;
+    max_abs_drift_pp: number;
+    band_pp: number;
+    next_check_date: string;
+    last_action: { session_date: string; decision: string; reason: string };
+    total_costs_krw: number;
+    nav_series: ({ date: string; nav: number; return: number } & Record<string, number | string>)[];
+  };
+  paper: {
+    updated_at: string;
+    gate: {
+      passed: boolean;
+      fail_reasons: string[];
+      sample_size: number;
+      win_rate: number;
+      avg_net_return_pct: number;
+      median_net_return_pct: number;
+      profit_factor: number;
+      max_drawdown_pct: number;
+      worst_loss_streak_trades: number;
+      positive_month_rate: number;
+      total_pnl_krw: number;
+    } | null;
+    trades: Trade[];
+    monthly: { month: string; pnl_krw: number; trades: number; wins: number }[];
+    open_positions: { code: string; name: string; entry_date: string; entry_price: number; target_pct: number; stop_pct: number; hold_days: number; notional_krw: number }[];
+  };
+  screening: {
+    investors: {
+      investor: string;
+      date: string;
+      matches: number;
+      top: { code: string; name: string; market: string; market_cap_eok: number; streak_days: number; bucket: number; net_buy_sum_eok: number; net_buy_cap_ratio: number }[];
+    }[];
+  };
+  surge: { status: string; created_at_kst: string; failed_checks: string[]; metrics: Record<string, number> };
+  h7: { data_progress: Record<string, number | string | boolean> | null };
+}
+
+export interface UnitRow {
+  unit: string;
+  scope: "user" | "system";
+  app: "phoenix" | "python-stock";
+  description: string;
+  health: "ok" | "degraded" | "failed" | "disabled";
+  kind: "daemon" | "timer" | "service";
+  result: string;
+  exit_status: string;
+  last_exit: string | null;
+  last_trigger: string | null;
+  next_run: string | null;
+  note: string | null;
+}

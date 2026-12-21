@@ -1,0 +1,200 @@
+import { Fragment } from "react";
+import { useUs } from "../api/client";
+import type { Stat } from "../api/types";
+import { DivergingBars, LineSeriesChart } from "../components/charts";
+import { Card, Loading, Meter, StatTile, VerdictBadge } from "../components/ui";
+import { num, pct, rate, tone } from "../format";
+
+const CHECK_LABEL: Record<string, string> = {
+  champion_identity: "챔피언 ID",
+  model_directory: "모델 디렉터리",
+  model_fingerprints: "모델 파일 해시",
+  rank_mode: "정렬 방식",
+  xgb_blend_weight: "XGB 블렌드 가중치",
+  take_profit: "익절 +8%",
+  stop_loss: "손절 -4%",
+  hold_days: "보유 7일",
+  benchmark_execution_filters_wired: "실행 필터(갭·거래대금 등)",
+  paper_upstream_is_frozen_champion: "페이퍼 입력 = 고정 챔피언",
+};
+
+function statLine(s: Stat | null | undefined) {
+  if (!s) return "–";
+  return `n=${s.n ?? "–"} · 적중 ${rate(s.hit_rate)} · t=${s.t_stat?.toFixed(2) ?? "–"}`;
+}
+
+export default function Us() {
+  const { data, error, isLoading } = useUs();
+  if (isLoading || error || !data) return <Loading error={error} />;
+  const c = data.champion;
+  const no = c.non_overlapping;
+  const last = c.curve[c.curve.length - 1];
+  const tradeNet = c.trade_level.net_return;
+  const h10 = data.h10;
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>미국 · Phoenix</h1>
+          <div className="sub">챔피언 7일 포워드 검증 · 2026-08-03부터 · 비용 반영(왕복 약 0.39%)</div>
+        </div>
+        <VerdictBadge v={(no.excess_vs_spy?.t_stat ?? 0) >= 2 ? "passed" : "no_edge"} />
+      </div>
+
+      <div className="grid" style={{ gap: 16 }}>
+        <div className="grid cols-4">
+          <StatTile label="누적 수익 (비중첩 창 복리)" value={pct(last?.strategy)} toneClass={tone(last?.strategy)} sub={`같은 기간 SPY ${pct(last?.spy)}`} />
+          <StatTile label="SPY 대비 초과 / 7일 창" value={pct(no.excess_vs_spy?.mean)} toneClass={tone(no.excess_vs_spy?.mean)} sub={statLine(no.excess_vs_spy)} />
+          <StatTile label="종목 1건당 순수익" value={pct(tradeNet?.mean)} toneClass={tone(tradeNet?.mean)} sub={`${num(tradeNet?.n)}건 · 적중 ${rate(tradeNet?.hit_rate)} · t=${tradeNet?.t_stat?.toFixed(2)}`} />
+          <StatTile label="현금 슬롯 비중" value={rate(c.counts.cash_weight)} sub="픽이 없으면 현금 → 하락장에서 덜 잃음" />
+        </div>
+
+        <div className="grid cols-2">
+          <Card
+            title="챔피언 vs SPY (비중첩 7일 창 복리)"
+            meta={`${c.curve.length}개 창 · 대기 ${c.pending.length}`}
+            explain="겹치는 7일 창을 단순 합산하면 수익이 부풀려집니다. 앞 창이 끝난 뒤 시작한 창만 이어붙여 실제 운용했을 때의 곡선에 가깝게 그렸습니다."
+          >
+            <LineSeriesChart
+              data={c.curve}
+              xKey="date"
+              fmt={(v) => pct(v, 1)}
+              series={[
+                { key: "strategy", label: "챔피언", color: "var(--series-1)" },
+                { key: "spy", label: "SPY", color: "var(--benchmark)", dashed: true },
+              ]}
+            />
+          </Card>
+          <Card title="신호일별 7일 창: SPY 대비 초과수익" meta={`${c.windows.length}개 (겹침 포함)`} explain="막대 하나 = 그날 픽 5종목을 7일 보유한 결과. 이웃 막대끼리 기간이 겹치므로 독립 표본이 아닙니다.">
+            <DivergingBars
+              data={c.windows}
+              xKey="date"
+              yKey="excess_vs_spy"
+              label="SPY 대비"
+              fmt={(v) => pct(v, 1)}
+              extra={(r) => [
+                { name: "포트폴리오", value: pct(r.portfolio_net as number, 2) },
+                { name: "SPY", value: pct(r.spy_net as number, 2) },
+                { name: "현금 슬롯", value: `${r.cash_slots}/${r.slots}` },
+              ]}
+            />
+          </Card>
+        </div>
+
+        <div className="grid cols-3">
+          <Card title="통계 요약 (비중첩)" explain="t 값이 2 이상이어야 우연이 아니라고 말하기 시작할 수 있습니다.">
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>지표</th><th className="r">평균</th><th className="r">적중</th><th className="r">t</th><th className="r">n</th></tr>
+                </thead>
+                <tbody>
+                  {([
+                    ["포트폴리오 절대", no.portfolio_net],
+                    ["SPY 대비", no.excess_vs_spy],
+                    ["유니버스 대비", no.excess_vs_universe],
+                    ["투자 슬롯만 유니버스 대비", no.active_excess_vs_universe],
+                  ] as const).map(([k, s]) => (
+                    <tr key={k}>
+                      <td>{k}</td>
+                      <td className={`r ${tone(s?.mean)}`}>{pct(s?.mean)}</td>
+                      <td className="r">{rate(s?.hit_rate)}</td>
+                      <td className="r">{s?.t_stat?.toFixed(2) ?? "–"}</td>
+                      <td className="r">{s?.n ?? "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+              청산 사유: {Object.entries(c.counts.exit_reasons).map(([k, v]) => `${k} ${v}`).join(" · ")}
+            </div>
+          </Card>
+
+          <Card
+            title="텔레그램 랭킹 ↔ 챔피언 설정 일치"
+            meta={data.alignment.status === "PASS" ? "일치" : "불일치"}
+          >
+            {data.alignment.status !== "PASS" && (
+              <div className="callout">21:00 텔레그램 랭킹은 위에서 검증 중인 챔피언과 <b>다른 설정</b>으로 계산됩니다. 랭킹의 실적은 검증된 적이 없습니다.</div>
+            )}
+            <table>
+              <tbody>
+                {Object.entries(data.alignment.checks).map(([k, v]) => (
+                  <tr key={k}>
+                    <td>{CHECK_LABEL[k] ?? k}</td>
+                    <td className="r">
+                      <span className={`badge ${v.passed ? "b-good" : "b-critical"}`}>{v.passed ? "✓ 일치" : "✕ 다름"}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+
+          <Card title="H10 프리마켓 갭 ETF (사전등록)" meta={h10.status}>
+            <div className="mono" style={{ fontSize: 13, marginBottom: 6 }}>
+              적격 세션 {h10.progress.eligible_sessions} / {h10.progress.eligible_sessions_required}
+            </div>
+            <Meter value={h10.progress.eligible_sessions} max={h10.progress.eligible_sessions_required} />
+            <dl className="kv" style={{ marginTop: 12 }}>
+              <dt>예상 도달</dt><dd>{h10.progress.projected_minimum_date_if_no_outages}</dd>
+              <dt>최근 적격</dt><dd>{h10.progress.last_eligible_session}</dd>
+              {Object.entries(h10.arms).map(([k, a]) => (
+                <Fragment key={k}><dt>{k}</dt><dd>이벤트 세션 {a.event_sessions}/{a.event_sessions_required} · {a.events}건</dd></Fragment>
+              ))}
+            </dl>
+            <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+              60세션이 차면 사전등록된 평가를 한 번 실행합니다. 그 전에는 성과를 보지 않습니다.
+            </div>
+          </Card>
+        </div>
+
+        <div className="grid cols-3">
+          <Card className="span-2" title={`오늘의 텔레그램 랭킹 (${data.ranking.date ?? "–"})`} meta={<span className="badge b-neutral">미검증 설정</span>}>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    {["#", "종목", "Final", "XGB", "적합도", "신뢰도", "진입", "익절", "손절", "근거"].map((h) => (
+                      <th key={h} className={["#", "종목", "근거"].includes(h) ? "" : "r"}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.ranking.rows.map((r) => (
+                    <tr key={r.Ticker}>
+                      <td>{r.Rank}</td>
+                      <td><b>{r.Ticker}</b></td>
+                      <td className="r">{r.Final}</td>
+                      <td className="r">{r.XGB}</td>
+                      <td className="r">{r.Suitability}</td>
+                      <td className="r">{r.Confidence}</td>
+                      <td className="r">{r.Entry}</td>
+                      <td className="r">{r.TP}</td>
+                      <td className="r">{r.SL}</td>
+                      <td className="muted" style={{ fontSize: 12 }}>{r.Reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+          <Card title="섀도 포트폴리오 V2 · 수집기">
+            <dl className="kv">
+              <dt>섀도 상태</dt><dd>{data.shadow.status}</dd>
+              <dt>체결</dt><dd>{data.shadow.ledger?.closed_positions ?? "–"}건 / {Math.round(data.shadow.ledger?.observed_days ?? 0)}일</dd>
+              <dt>평균 순수익</dt><dd className={tone(data.shadow.ledger?.mean_net_return)}>{pct(data.shadow.ledger?.mean_net_return)}</dd>
+              <dt>호가 거부율</dt><dd>{rate(data.shadow.ledger?.execution_quote_rejection_rate)}</dd>
+              <dt>Toss 수집기</dt><dd>{data.collector.status}</dd>
+              <dt>bar conflict</dt><dd>{String(data.collector.metrics.bar_conflicts ?? "–")}</dd>
+              <dt>호가 커버리지</dt><dd>{rate(data.collector.metrics.quote_coverage_fraction as number)}</dd>
+              <dt>킬스위치 검증</dt><dd>{data.kill_switch.status}</dd>
+            </dl>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

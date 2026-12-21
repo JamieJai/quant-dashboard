@@ -1,0 +1,87 @@
+"""Read-only API over the two quant apps' output files, plus the built React app."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from .config import settings
+from .services import findings
+from .sources import kr, systemd, us
+from .util import now_kst, ttl_cache
+
+app = FastAPI(title="Quant Dashboard API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+ttl = settings.cache_ttl_seconds
+
+
+def _cached(fn: Callable[[], Any]) -> Callable[[], Any]:
+    return ttl_cache(ttl)(fn)
+
+
+overview = _cached(findings.build)
+us_bundle = _cached(lambda: {
+    "champion": us.champion_forward(),
+    "alignment": us.alignment(),
+    "ranking": us.latest_ranking(),
+    "shadow": us.shadow_portfolio(),
+    "h10": us.h10(),
+    "collector": us.collector(),
+    "kill_switch": us.kill_switch(),
+})
+kr_bundle = _cached(lambda: {
+    "etf": kr.etf_shadow(),
+    "paper": kr.pre_breakout_paper(),
+    "screening": kr.screening(),
+    "surge": kr.surge_gate(),
+    "h7": kr.h7(),
+})
+system_bundle = _cached(lambda: {"units": systemd.units()})
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    return {"ok": True, "time": now_kst().isoformat(timespec="seconds")}
+
+
+@app.get("/api/overview")
+def get_overview() -> dict[str, Any]:
+    return overview()
+
+
+@app.get("/api/us")
+def get_us() -> dict[str, Any]:
+    return us_bundle()
+
+
+@app.get("/api/kr")
+def get_kr() -> dict[str, Any]:
+    return kr_bundle()
+
+
+@app.get("/api/system")
+def get_system() -> dict[str, Any]:
+    return system_bundle()
+
+
+# --- frontend (built by `npm run build`); SPA fallback for client-side routes ---
+dist: Path = settings.frontend_dist
+if (dist / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def spa(full_path: str) -> FileResponse:
+    if full_path.startswith("api/"):
+        raise HTTPException(404)
+    candidate = (dist / full_path).resolve()
+    if full_path and candidate.is_file() and dist.resolve() in candidate.parents:
+        return FileResponse(candidate)
+    index = dist / "index.html"
+    if not index.is_file():
+        raise HTTPException(503, "frontend not built: run `npm run build` in frontend/")
+    return FileResponse(index)

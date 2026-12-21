@@ -1,0 +1,13 @@
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# node
+node_modules/
+frontend/dist/
+# local
+.env
+*.log
+*.tsbuildinfo
