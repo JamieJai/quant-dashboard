@@ -4,6 +4,7 @@ import { useOverview } from "./api/client";
 import Kr from "./pages/Kr";
 import Overview from "./pages/Overview";
 import System from "./pages/System";
+import Briefing from "./pages/Briefing";
 import Today from "./pages/Today";
 import Us from "./pages/Us";
 
@@ -32,7 +33,8 @@ export default function App() {
     <div className="shell">
       <nav className="nav">
         <div className="brand">Quant Dashboard</div>
-        <NavLink to="/" end>오늘</NavLink>
+        <NavLink to="/" end>브리핑</NavLink>
+        <NavLink to="/today">오늘 할 일</NavLink>
         <NavLink to="/overview">
           개요 {urgent > 0 && <span className="badge b-serious">{urgent}</span>}
         </NavLink>
@@ -50,7 +52,8 @@ export default function App() {
       </nav>
       <main>
         <Routes>
-          <Route path="/" element={<Today />} />
+          <Route path="/" element={<Briefing />} />
+          <Route path="/today" element={<Today />} />
           <Route path="/overview" element={<Overview />} />
           <Route path="/us" element={<Us />} />
           <Route path="/kr" element={<Kr />} />

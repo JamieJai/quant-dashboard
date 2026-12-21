@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { KrData, Overview, TodayData, UnitRow, UsData } from "./types";
+import type { Briefing, KrData, Overview, TodayData, UnitRow, UsData } from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path);
@@ -16,3 +16,4 @@ export const useKr = () => useQuery({ queryKey: ["kr"], queryFn: () => get<KrDat
 export const useSystem = () =>
   useQuery({ queryKey: ["system"], queryFn: () => get<{ units: UnitRow[] }>("/api/system"), ...opts });
 export const useToday = () => useQuery({ queryKey: ["today"], queryFn: () => get<TodayData>("/api/today"), ...opts });
+export const useBriefing = () => useQuery({ queryKey: ["briefing"], queryFn: () => get<Briefing>("/api/briefing"), ...opts });

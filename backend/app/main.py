@@ -71,6 +71,16 @@ def get_today() -> dict[str, Any]:
     return today_bundle()
 
 
+@app.get("/api/briefing")
+def get_briefing() -> dict[str, Any]:
+    from .util import file_info, read_json
+
+    data = read_json(settings.briefing_path)
+    if not data:
+        raise HTTPException(503, "briefing not built yet: run `python -m app.jobs.briefing`")
+    return {**data, "file": file_info(settings.briefing_path)}
+
+
 @app.get("/api/system")
 def get_system() -> dict[str, Any]:
     return system_bundle()

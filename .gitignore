@@ -11,3 +11,4 @@ frontend/dist/
 .env
 *.log
 *.tsbuildinfo
+var/

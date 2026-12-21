@@ -19,6 +19,7 @@ class Settings:
         "QD_FRONTEND_DIST", str(Path(__file__).resolve().parents[2] / "frontend" / "dist")
     )
     cache_ttl_seconds: int = int(os.environ.get("QD_CACHE_TTL", "60"))
+    briefing_path: Path = _path("QD_BRIEFING", str(Path(__file__).resolve().parents[2] / "var" / "briefing.json"))
     # unit name prefixes that belong to the two quant apps
     unit_prefixes: tuple[str, ...] = ("phoenix-", "python-stock-")
 

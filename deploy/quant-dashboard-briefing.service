@@ -1,0 +1,13 @@
+[Unit]
+Description=Quant dashboard: build the market briefing (prices, sectors, headlines)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quant-dashboard/backend
+ExecStart=%h/quant-dashboard/backend/.venv/bin/python -m app.jobs.briefing
+Nice=10
+TimeoutStartSec=180
+ProtectSystem=strict
+ReadOnlyPaths=%h/phoenix_ai_core_mvp %h/python-stock
+ReadWritePaths=%h/quant-dashboard/var

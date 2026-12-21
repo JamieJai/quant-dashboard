@@ -251,3 +251,26 @@ export interface TodayData {
     pre_breakout_verdict: Verdict | undefined;
   };
 }
+
+export interface NewsItem { title: string; link: string; source: string; published: string | null }
+export interface IndexRow { name: string; last: number | null; date: string | null; r1: number | null; r5: number | null; r20: number | null }
+export interface SectorRow { symbol: string; name: string; r1: number | null; r5: number | null; r20: number; tier: "strong" | "mid" | "weak" }
+export interface Channel {
+  window: number; trend_20d: number; r2: number; z: number;
+  mid: number; lower1: number; upper1: number; lower2: number; upper2: number;
+  zone: { key: string; label: string };
+  series: { date: string; close: number; mid: number; lo: number; hi: number }[];
+}
+export interface BriefCandidate {
+  ticker?: string; code?: string; name?: string; rank?: number; flows?: string[]; streak?: number;
+  model_score: number; sector_etf: string | null; sector_name: string | null; sector?: string | null;
+  selected?: boolean; filter_reason?: string | null;
+  last: number | null; r5: number | null; r20: number | null;
+  checks: { sector_strong: boolean; relative_strength: boolean; in_trade_zone: boolean };
+  composite: number; channel: Channel | null; news: NewsItem[];
+}
+export interface MarketBrief {
+  price_date: string | null; market_date?: string | null; regime?: string | null;
+  indices: IndexRow[]; sectors: SectorRow[]; story: string[]; candidates: BriefCandidate[]; market_news: NewsItem[];
+}
+export interface Briefing { generated_at: string; errors: string[]; us: MarketBrief | null; kr: MarketBrief | null }

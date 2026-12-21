@@ -1,0 +1,10 @@
+[Unit]
+Description=Rebuild the market briefing every 30 minutes
+
+[Timer]
+OnCalendar=*:05,35
+OnBootSec=2min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

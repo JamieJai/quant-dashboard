@@ -84,13 +84,14 @@ export function ChartTable({ data, xKey, series, fmt }: { data: Row[]; xKey: str
   );
 }
 
-export function LineSeriesChart({ data, xKey, series, fmt, height = 260, zeroLine = true }: {
+export function LineSeriesChart({ data, xKey, series, fmt, height = 260, zeroLine = true, autoDomain = false }: {
   data: Row[];
   xKey: string;
   series: SeriesDef[];
   fmt: (v: number) => string;
   height?: number;
   zeroLine?: boolean;
+  autoDomain?: boolean;
 }) {
   const [table, setTable] = useState(false);
   return (
@@ -106,7 +107,7 @@ export function LineSeriesChart({ data, xKey, series, fmt, height = 260, zeroLin
           <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="var(--grid)" vertical={false} />
             <XAxis dataKey={xKey} tick={axisTick} tickFormatter={shortDate} axisLine={false} tickLine={false} minTickGap={24} />
-            <YAxis tick={axisTick} tickFormatter={(v: number) => fmt(v)} axisLine={false} tickLine={false} width={64} />
+            <YAxis tick={axisTick} tickFormatter={(v: number) => fmt(v)} axisLine={false} tickLine={false} width={64} domain={autoDomain ? ["auto", "auto"] : undefined} />
             {zeroLine && <ReferenceLine y={0} stroke="var(--text-muted)" strokeWidth={1} />}
             <Tooltip
               cursor={{ stroke: "var(--text-muted)", strokeDasharray: "3 3" }}
