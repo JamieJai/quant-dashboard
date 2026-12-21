@@ -93,3 +93,29 @@ def test_champion_picks():
     d = client.get("/api/us").json()["picks"]
     assert d["market_date"] == "2026-12-18"
     assert [(s["ticker"], s["selected"]) for s in d["slots"]] == [("COHR", False), ("UUUU", True)]
+
+
+def test_today_tracks_positions(monkeypatch):
+    _no_units(monkeypatch)
+    r = client.get("/api/today")
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) == {"us", "kr"}
+    assert body["us"]["rule"]["hold_days"] == 7
+    assert body["kr"]["etf"]["action"] in {"HOLD", "REBALANCE", "BAND_BREACHED"}
+
+
+def test_track_rule_matches_scorer():
+    from datetime import date
+
+    from app.services.today import nyse_trading_days, track
+
+    bars = [
+        {"date": "2026-12-17", "open": 10, "high": 10, "low": 10, "close": 10},
+        {"date": "2026-12-18", "open": 10, "high": 10.9, "low": 9.5, "close": 10.5},  # stop touches first
+    ]
+    assert track(bars, "2026-12-18", 0.08, 0.04, 7)["reason"] == "SL"
+    assert track(bars, "2026-12-21", 0.08, 0.04, 7)["state"] == "PENDING_ENTRY"
+    assert track(bars[:1] + [{**bars[1], "low": 9.9}], "2026-12-18", 0.08, 0.04, 7)["reason"] == "TP"
+    days = nyse_trading_days(date(2026, 12, 21), 7)
+    assert date(2026, 12, 25) not in days and days[-1] == date(2026, 12, 30)

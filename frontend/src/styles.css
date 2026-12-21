@@ -180,3 +180,22 @@ button, .seg button { font: inherit; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
 .kv dt { color: var(--text-muted); }
 .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* 오늘의 액션 */
+.callout.good { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 8%, transparent); }
+.callout.warn { border-left-color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+.money { display: flex; gap: 8px; align-items: center; font-size: 13px; flex-wrap: wrap; }
+.money input { width: 130px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.todo { font-weight: 600; white-space: nowrap; }
+.todo.sell { color: var(--serious); }
+.todo.buy { color: var(--good); }
+@media (max-width: 700px) {
+  .shell { display: block; }
+  .nav { position: static; width: auto; height: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 8px 12px; }
+  .nav .brand { width: 100%; }
+  .nav .foot { display: none; }
+  main { padding: 12px !important; }
+  .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr !important; }
+  .span-2 { grid-column: auto !important; }
+  .table-wrap td, .table-wrap th { white-space: nowrap; }
+}

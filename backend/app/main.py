@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
-from .services import findings
+from .services import findings, today
 from .sources import kr, systemd, us
 from .util import now_kst, ttl_cache
 
@@ -42,6 +42,7 @@ kr_bundle = _cached(lambda: {
     "surge": kr.surge_gate(),
     "h7": kr.h7(),
 })
+today_bundle = _cached(lambda: today.build(overview()["validation"]))
 system_bundle = _cached(lambda: {"units": systemd.units()})
 
 
@@ -63,6 +64,11 @@ def get_us() -> dict[str, Any]:
 @app.get("/api/kr")
 def get_kr() -> dict[str, Any]:
     return kr_bundle()
+
+
+@app.get("/api/today")
+def get_today() -> dict[str, Any]:
+    return today_bundle()
 
 
 @app.get("/api/system")

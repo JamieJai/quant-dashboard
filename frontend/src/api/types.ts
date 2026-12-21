@@ -201,3 +201,53 @@ export interface ChallengerArm {
   prospective: ChallengerStats;
   seen_period_descriptive: ChallengerStats;
 }
+
+export type PositionState = "PENDING_ENTRY" | "OPEN" | "EXITED";
+
+export interface UsPosition {
+  signal_date: string;
+  ticker: string;
+  exit_due: string;
+  state: PositionState;
+  reason?: "TP" | "SL" | "TP_GAP" | "SL_GAP" | "TIME";
+  ref_close?: number | null;
+  ref_date?: string | null;
+  entry?: number;
+  exit?: number;
+  exit_date?: string;
+  last_close?: number;
+  last_date?: string;
+  return?: number;
+  days_held?: number;
+  tp_price?: number;
+  sl_price?: number;
+}
+
+export interface TodayData {
+  us: {
+    market_date: string | null;
+    known_at: string | null;
+    latest_bar: string | null;
+    rule: { take_profit: number; stop_loss: number; hold_days: number; max_gap_open: number };
+    slots: number;
+    picks: UsPosition[];
+    cash: { rank: number; ticker: string; filter_reason: string | null }[];
+    positions: UsPosition[];
+    verdict: Verdict | undefined;
+  };
+  kr: {
+    etf: {
+      action: "REBALANCE" | "BAND_BREACHED" | "HOLD";
+      next_check_date: string | null;
+      band_pp: number | null;
+      max_abs_drift_pp: number | null;
+      nav_date: string | null;
+      legs: { code: string; name: string; close: number; target_weight: number; weight: number; drift_pp: number }[];
+      last_action: { session_date: string; decision: string; reason: string } | null;
+      verdict: Verdict | undefined;
+      return_since_start_pct: number | null;
+    };
+    screening: { investor: string; date: string; matches: number; top: { code: string; name: string; streak_days: number }[] }[];
+    pre_breakout_verdict: Verdict | undefined;
+  };
+}

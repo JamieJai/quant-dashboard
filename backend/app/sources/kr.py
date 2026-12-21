@@ -42,7 +42,7 @@ def etf_shadow() -> dict[str, Any]:
         "strategy_id", "mode", "inception_date", "nav_date", "nav_krw", "cash_krw",
         "initial_capital_krw", "return_since_start_pct", "target_weights", "band_pp",
         "positions", "max_abs_drift_pp", "band_breached_now", "next_check_date",
-        "last_run", "last_action", "total_costs_krw", "estimated_tax",
+        "last_run", "last_action", "total_costs_krw", "estimated_tax", "as_of", "pending_intents",
     )
     return {
         **{k: status.get(k) for k in keep},
