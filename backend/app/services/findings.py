@@ -95,10 +95,15 @@ def build() -> dict[str, Any]:
     # --- KR ---
     if surge.get("status") == "REJECTED":
         days = _days_since(surge.get("created_at_kst"))
-        add("warning", "kr", f"급등 모델: {days}일째 추천 중단",
-            f"현재 모델 적중률 {_f((surge.get('metrics') or {}).get('win_rate'), digits=0)}, 3일 평균 {_f((surge.get('metrics') or {}).get('avg_return_3d'))}. "
-            "그런데 매일 21:00 후보 모델 학습과 07:00 '추천 중단' 텔레그램은 계속 돌고 있음.",
-            "모델 은퇴 결정 → 21:00 학습·07:00 알림 크론 정리", key="surge")
+        metrics = surge.get("metrics") or {}
+        stats = f"검증 적중률 {_f(metrics.get('win_rate'), digits=0)}, 3일 평균 {_f(metrics.get('avg_return_3d'))}."
+        if systemd.active_cron_lines("surge_daily.py"):
+            add("warning", "kr", f"급등 모델: {days}일째 추천 중단",
+                stats + " 그런데 21:00 학습·07:00 '추천 중단' 알림 크론이 아직 돌고 있음.",
+                "모델 은퇴 결정 → 21:00 학습·07:00 알림 크론 정리", key="surge")
+        else:
+            add("info", "kr", "급등 모델: 은퇴(기각)",
+                stats + " 학습·알림 크론은 꺼져 있음. 재개하려면 새 사전등록 가설과 OOS 게이트 통과가 필요.", key="surge")
     g = paper.get("gate")
     if g and not g["passed"]:
         add("warning", "kr", "한국 pre-breakout 페이퍼: 승격 게이트 미통과",

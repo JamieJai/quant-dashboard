@@ -10,6 +10,7 @@ client = TestClient(app)
 
 def _no_units(monkeypatch):
     monkeypatch.setattr(systemd, "units", lambda: [])
+    monkeypatch.setattr(systemd, "active_cron_lines", lambda needle: [])
 
 
 def test_health():
@@ -29,6 +30,7 @@ def test_overview_findings_and_board(monkeypatch):
     assert verdicts["kr_surge"] == "rejected"
     assert verdicts["kr_pre_breakout"] == "failed"
     assert verdicts["us_champion_7d"] == "no_edge"
+    assert any(f["id"] == "surge" and f["severity"] == "info" for f in d["findings"]), "retired surge model is info only"
 
 
 def test_us_curve_uses_non_overlapping_windows():

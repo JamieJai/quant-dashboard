@@ -110,3 +110,9 @@ def units() -> list[dict[str, Any]]:
     order = {"failed": 0, "degraded": 1, "disabled": 3, "ok": 2}
     rows.sort(key=lambda r: (order[r["health"]], r["app"], r["unit"]))
     return rows
+
+
+def active_cron_lines(needle: str) -> list[str]:
+    """Uncommented crontab lines of the current user that mention `needle`."""
+    out = _run(["crontab", "-l"])
+    return [ln for ln in out.splitlines() if needle in ln and not ln.lstrip().startswith("#")]
