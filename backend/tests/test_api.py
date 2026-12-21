@@ -31,6 +31,7 @@ def test_overview_findings_and_board(monkeypatch):
     assert verdicts["kr_surge"] == "rejected"
     assert verdicts["kr_pre_breakout"] == "failed"
     assert verdicts["us_champion_7d"] == "no_edge"
+    assert verdicts["challenger_C1_HEDGED_SPY"] == "accumulating"
     assert any(f["id"] == "surge" and f["severity"] == "info" for f in d["findings"]), "retired surge model is info only"
 
 

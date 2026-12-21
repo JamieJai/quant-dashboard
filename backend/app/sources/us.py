@@ -208,3 +208,13 @@ def champion_picks() -> dict[str, Any]:
         "telegram": telegram,
         "file": file_info(files[-1]),
     }
+
+
+def challengers() -> dict[str, Any]:
+    d = read_json(settings.phoenix_root / "reports/research/challengers_v1/status_latest.json") or {}
+    return {
+        "first_prospective_date": d.get("first_prospective_date"),
+        "t_critical": d.get("t_critical"),
+        "arms": d.get("arms") or {},
+        "generated_at_utc": d.get("generated_at_utc"),
+    }

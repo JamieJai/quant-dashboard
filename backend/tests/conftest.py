@@ -68,6 +68,12 @@ _w(PHX / "data/research/champion_forward_signals/2026-12-18.json", {
 _w(PHX / "data/research/phoenix_champion_paper_universe/2026-12-18.json",
    {"market_date": "2026-12-18", "tickers": ["UUUU"], "cash_slots": 4, "intended_slots": 5})
 
+_w(PHX / "reports/research/challengers_v1/status_latest.json", {
+    "first_prospective_date": "2026-12-22", "t_critical": 2.13,
+    "arms": {"C1_HEDGED_SPY": {"label": "SPY 헤지", "status": "ACCUMULATING", "required": 60,
+             "prospective": {"n": 0}, "seen_period_descriptive": {"n": 82, "mean": -0.0038}}},
+})
+
 # --- python-stock ---
 reb = STK / "results/rebalancer"
 _w(reb / "status_latest.json", {"inception_date": "2026-09-28", "return_since_start_pct": -5.0, "nav_krw": 9.5e6, "positions": {}})

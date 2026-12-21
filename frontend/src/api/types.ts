@@ -91,6 +91,11 @@ export interface UsData {
     progress: { eligible_sessions: number; eligible_sessions_required: number; projected_minimum_date_if_no_outages: string; last_eligible_session: string };
   };
   collector: { status: string; metrics: Record<string, unknown>; file: FileInfo };
+  challengers: {
+    first_prospective_date: string | null;
+    t_critical: number | null;
+    arms: Record<string, ChallengerArm>;
+  };
   kill_switch: { status: string; validated_at_utc: string };
 }
 
@@ -177,4 +182,22 @@ export interface UnitRow {
   last_trigger: string | null;
   next_run: string | null;
   note: string | null;
+}
+
+export interface ChallengerStats {
+  n: number;
+  mean: number | null;
+  hac_t: number | null;
+  hit_rate: number | null;
+  own_mean_portfolio_net: number | null;
+  baseline_mean_portfolio_net: number | null;
+}
+
+export interface ChallengerArm {
+  label: string;
+  hold: number;
+  status: "ACCUMULATING" | "PASSED" | "REJECTED" | "UNDERPOWERED";
+  required: number;
+  prospective: ChallengerStats;
+  seen_period_descriptive: ChallengerStats;
 }

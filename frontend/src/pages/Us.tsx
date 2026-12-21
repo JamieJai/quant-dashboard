@@ -5,6 +5,13 @@ import { DivergingBars, LineSeriesChart } from "../components/charts";
 import { Card, Loading, Meter, StatTile, VerdictBadge } from "../components/ui";
 import { num, pct, rate, tone } from "../format";
 
+const CH_DESC: Record<string, string> = {
+  C1_HEDGED_SPY: "픽마다 같은 금액 SPY 공매도 → 시장 영향 제거",
+  C2_ATR_STOP: "손절 = 2×ATR (4~15%), 익절 = 손절×2, 7일",
+  C3_LOW_TURNOVER: "익절 +12% / 손절 -6% / 20일 보유",
+};
+const CH_VERDICT = { ACCUMULATING: "accumulating", PASSED: "passed", REJECTED: "rejected", UNDERPOWERED: "no_edge" } as const;
+
 const FILTER_LABEL: Record<string, string> = {
   filtered_by_adverse_numeric: "시장·섹터 조건 미달",
   filtered_by_adverse_sector: "제외 섹터",
@@ -165,6 +172,37 @@ export default function Us() {
           </Card>
         </div>
 
+
+        <Card
+          title="챌린저 3종 (사전등록 · 챔피언과 같은 픽)"
+          meta={`${data.challengers.first_prospective_date ?? "–"}부터 · 통과 기준 t ≥ ${data.challengers.t_critical ?? "–"}`}
+          explain="챔피언과 같은 종목을 운용 규칙만 바꿔 매일 나란히 채점합니다. 판정은 신호일 60개가 쌓이면 한 번만 내리고, 그 전엔 규칙을 바꾸지 않습니다. 회색 숫자는 등록 전에 이미 본 기간이라 판정에 쓰지 않는 참고값입니다."
+        >
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>챌린저</th><th>판정</th><th>진행</th><th className="r">검정값 평균</th><th className="r">HAC t</th><th className="r">등록 전 참고(8~12월)</th></tr>
+              </thead>
+              <tbody>
+                {Object.entries(data.challengers.arms).map(([k, a]) => (
+                  <tr key={k}>
+                    <td><b>{a.label}</b><div className="muted" style={{ fontSize: 12 }}>{CH_DESC[k] ?? k}</div></td>
+                    <td><VerdictBadge v={CH_VERDICT[a.status]} /></td>
+                    <td style={{ minWidth: 110 }}>
+                      <div className="mono" style={{ fontSize: 12 }}>{a.prospective.n} / {a.required} 신호일</div>
+                      <Meter value={a.prospective.n} max={a.required} />
+                    </td>
+                    <td className={`r ${tone(a.prospective.mean)}`}>{a.prospective.n ? pct(a.prospective.mean) : "–"}</td>
+                    <td className="r">{a.prospective.hac_t?.toFixed(2) ?? "–"}</td>
+                    <td className="r muted">
+                      {pct(a.seen_period_descriptive.mean)} · t={a.seen_period_descriptive.hac_t?.toFixed(2) ?? "–"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
         <div className="grid cols-3">
           <Card
             className="span-2"

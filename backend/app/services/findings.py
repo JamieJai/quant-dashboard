@@ -195,6 +195,20 @@ def build() -> dict[str, Any]:
         },
     ]
 
+    ch = us.challengers()
+    for arm, a in (ch.get("arms") or {}).items():
+        pr = a.get("prospective") or {}
+        status = a.get("status")
+        board.append({
+            "id": f"challenger_{arm}", "market": "us", "name": f"챌린저: {a.get('label', arm)}",
+            "since": ch.get("first_prospective_date"), "evidence": "사전등록·전향적",
+            "progress": {"n": pr.get("n"), "of": a.get("required"), "unit": "신호일"},
+            "headline": "판정 전" if status == "ACCUMULATING" else status,
+            "abs": None,
+            "verdict": {"PASSED": PASSED, "REJECTED": REJECTED, "UNDERPOWERED": NO_EDGE}.get(status, ACCUMULATING),
+            "note": "챔피언과 같은 픽, 운용 규칙만 다름",
+        })
+
     counts = {s: sum(1 for f in findings if f["severity"] == s) for s in SEVERITY_ORDER}
     health = {h: sum(1 for u in units if u["health"] == h) for h in ("ok", "degraded", "failed", "disabled")}
     return {
