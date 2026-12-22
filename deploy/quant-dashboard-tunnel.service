@@ -1,0 +1,21 @@
+[Unit]
+Description=Quant dashboard: Cloudflare quick tunnel, new URL announced on Telegram
+After=network-online.target quant-dashboard.service
+Wants=network-online.target
+# a crash loop would spam the chat with new URLs: give up after 4 restarts in an hour
+StartLimitIntervalSec=3600
+StartLimitBurst=4
+
+[Service]
+WorkingDirectory=%h/quant-dashboard/backend
+# QD_TUNNEL_NOTIFY=<profile names in TELEGRAM_BOTS, comma-separated, or all> lives outside the repo
+EnvironmentFile=-%h/.config/quant-dashboard/alert.env
+ExecStart=%h/quant-dashboard/backend/.venv/bin/python -m app.jobs.tunnel
+Restart=always
+RestartSec=60
+ProtectSystem=strict
+ReadOnlyPaths=%h/phoenix_ai_core_mvp %h/python-stock
+ReadWritePaths=%h/quant-dashboard/var
+
+[Install]
+WantedBy=default.target

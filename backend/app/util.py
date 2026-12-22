@@ -40,14 +40,34 @@ def sqlite_ro(path: Path) -> sqlite3.Connection:
     return conn
 
 
+def _public_path(path: Path) -> str:
+    """Path without the home directory, so the API does not reveal the server's user name."""
+    try:
+        return str(path.relative_to(Path.home()))
+    except ValueError:
+        return path.name
+
+
+def scrub_home(obj: Any, home: str | None = None) -> Any:
+    """Recursively drop the home-directory prefix from strings (source files embed absolute paths)."""
+    home = home or str(Path.home())
+    if isinstance(obj, str):
+        return obj.replace(home + "/", "").replace(home, "~") if home in obj else obj
+    if isinstance(obj, dict):
+        return {k: scrub_home(v, home) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [scrub_home(v, home) for v in obj]
+    return obj
+
+
 def file_info(path: Path) -> dict[str, Any]:
     try:
         st = path.stat()
     except OSError:
-        return {"path": str(path), "exists": False, "modified_at": None, "age_hours": None}
+        return {"path": _public_path(path), "exists": False, "modified_at": None, "age_hours": None}
     mtime = datetime.fromtimestamp(st.st_mtime, tz=UTC)
     return {
-        "path": str(path),
+        "path": _public_path(path),
         "exists": True,
         "modified_at": mtime.astimezone(KST).isoformat(timespec="seconds"),
         "age_hours": round((datetime.now(UTC) - mtime).total_seconds() / 3600, 2),

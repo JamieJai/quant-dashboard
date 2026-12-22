@@ -123,3 +123,19 @@ def test_track_rule_matches_scorer():
     assert track(bars[:1] + [{**bars[1], "low": 9.9}], "2026-12-18", 0.08, 0.04, 7)["reason"] == "TP"
     days = nyse_trading_days(date(2026, 12, 21), 7)
     assert date(2026, 12, 25) not in days and days[-1] == date(2026, 12, 30)
+
+
+def test_public_exposure_hardening():
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/openapi.json").status_code == 404
+    r = client.get("/robots.txt")
+    assert r.text.startswith("User-agent: *") and "Disallow: /" in r.text
+    assert client.get("/api/health").headers["X-Robots-Tag"] == "noindex, nofollow"
+    assert "/home/" not in client.get("/api/kr").text
+
+
+def test_scrub_home():
+    from app.util import scrub_home
+
+    d = {"a": "/h/u/x/y.json", "b": ["/h/u", 3], "c": {"d": "plain"}}
+    assert scrub_home(d, "/h/u") == {"a": "x/y.json", "b": ["~", 3], "c": {"d": "plain"}}

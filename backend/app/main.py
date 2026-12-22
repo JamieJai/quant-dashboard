@@ -1,26 +1,41 @@
 """Read-only API over the two quant apps' output files, plus the built React app."""
 from __future__ import annotations
 
-from collections.abc import Callable
+import os
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .services import findings, today
 from .sources import kr, systemd, us
-from .util import now_kst, ttl_cache
+from .util import now_kst, scrub_home, ttl_cache
 
-app = FastAPI(title="Quant Dashboard API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+_docs = os.getenv("QD_API_DOCS") == "1"  # off by default: the dashboard may be reachable from the internet
+app = FastAPI(
+    title="Quant Dashboard API",
+    version="0.1.0",
+    docs_url="/api/docs" if _docs else None,
+    redoc_url=None,
+    openapi_url="/api/openapi.json" if _docs else None,
+)
+
+
+@app.middleware("http")
+async def _no_index(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    resp = await call_next(request)
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 
 ttl = settings.cache_ttl_seconds
 
 
 def _cached(fn: Callable[[], Any]) -> Callable[[], Any]:
-    return ttl_cache(ttl)(fn)
+    return ttl_cache(ttl)(lambda: scrub_home(fn()))
 
 
 overview = _cached(findings.build)
@@ -80,7 +95,7 @@ def get_briefing() -> dict[str, Any]:
     if not data:
         raise HTTPException(503, "briefing not built yet: run `python -m app.jobs.briefing`")
     ai = read_json(settings.briefing_path.parent / "ai_brief.json")
-    return {**data, "ai": ai, "file": file_info(settings.briefing_path)}
+    return scrub_home({**data, "ai": ai, "file": file_info(settings.briefing_path)})
 
 
 @app.get("/api/system")
@@ -92,6 +107,11 @@ def get_system() -> dict[str, Any]:
 dist: Path = settings.frontend_dist
 if (dist / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots() -> PlainTextResponse:
+    return PlainTextResponse("User-agent: *\nDisallow: /\n")
 
 
 @app.get("/{full_path:path}", include_in_schema=False)
