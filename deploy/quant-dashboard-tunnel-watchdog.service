@@ -1,0 +1,8 @@
+[Unit]
+Description=Quant dashboard: restart the quick tunnel if its public URL stopped answering
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quant-dashboard/backend
+ExecStart=%h/quant-dashboard/backend/.venv/bin/python -m app.jobs.tunnel_watchdog
+TimeoutStartSec=60
