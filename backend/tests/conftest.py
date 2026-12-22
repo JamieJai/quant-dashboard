@@ -107,6 +107,11 @@ _w(STK / "results/toss_pre_breakout_paper_feedback_gate_summary.csv",
    "s,2,0.5,1.0,1.36,-5.5,0.5,20000,False,win_rate<0.55\n")
 _w(STK / "models/current/recommendation_gate.json", {"status": "REJECTED", "passed": False, "created_at_kst": "2026-08-17T09:00:00+09:00", "checks": {"lookahead_audit": False}, "metrics": {"win_rate": 0.06}})
 _w(STK / "results/intraday_research/h7_small_capital_pilot/program/status_latest.json", {"data_progress": {"active_complete_sessions": 56, "required_sessions": 60, "remaining_sessions": 4, "first_active_session": "20260929"}})
+_w(STK / "results/screening_result_외국인_20261218_220127_1.csv",
+   "code,name,market,market_cap_eok,alert_bucket_days,consecutive_pension_net_buy_days,pension_net_buy_amount_sum_eok,pension_net_buy_amount_market_cap_ratio\n")
+_w(STK / "results/screening_result_금융투자_20261218_220110_1.csv",
+   "code,name,market,market_cap_eok,alert_bucket_days,consecutive_pension_net_buy_days,pension_net_buy_amount_sum_eok,pension_net_buy_amount_market_cap_ratio\n")
+_w(STK / "cache/krx_investor_flow/금융투자/KOSPI_20261218.csv.gz", "x")
 _w(STK / "results/screening_result_연기금_20261218_220038_1.csv",
    "code,name,market,market_cap_eok,alert_bucket_days,consecutive_pension_net_buy_days,pension_net_buy_amount_sum_eok,pension_net_buy_amount_market_cap_ratio\n"
    "064400,LG씨엔에스,KOSPI,94173,10,14,1199,1.27\n")

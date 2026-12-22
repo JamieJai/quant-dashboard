@@ -339,7 +339,7 @@ def build_kr() -> dict[str, Any]:
     sector_of = _kr_sector_map()
 
     screen = kr.screening().get("investors", [])
-    flows = {s["investor"]: s["matches"] for s in screen}
+    flows = {s["investor"]: (s["matches"] if s.get("data_ok", True) else None) for s in screen}
     picks: dict[str, dict[str, Any]] = {}
     for s in screen:
         for t in s["top"][:6]:
@@ -379,8 +379,10 @@ def build_kr() -> dict[str, Any]:
         f"코스피 5일 {_pct(ret(kospi, 5))}, 20일 {_pct(k20)} · 코스닥 20일 {_pct(ret(kosdaq, 20))}",
         "최근 20일 강한 업종: " + ", ".join(f"{r['name']} {_pct(r['r20'])}" for r in strong[:4])
         + " / 약한 업종: " + ", ".join(f"{r['name']} {_pct(r['r20'])}" for r in weak[-3:]),
-        "수급 신호(연속 순매수 종목 수): " + ", ".join(f"{k} {v}개" for k, v in flows.items())
-        + (" · 외국인은 연속 매수 종목이 없어 매도 우위" if flows.get("외국인") == 0 else ""),
+        "수급 신호(연속 순매수 종목 수): "
+        + ", ".join(f"{k} {v}개" if v is not None else f"{k} 조회 실패" for k, v in flows.items())
+        + (" · 외국인은 연속 매수 종목이 없어 매도 우위" if flows.get("외국인") == 0 else "")
+        + (" · 조회 실패한 수급은 판단에서 제외하세요" if None in flows.values() else ""),
         f"수급 상위 {len(cands)}종목 중 {aligned}개가 강한 업종에 속합니다. 한국은 검증된 종목 매수 모델이 없어 이 목록은 관심 종목 참고용입니다.",
     ]
     return {

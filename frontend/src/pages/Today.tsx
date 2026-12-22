@@ -199,7 +199,7 @@ export default function Today() {
             <StrategyNote v={kr.pre_breakout_verdict} what="한국 개별종목 전략" />
             {kr.screening.map((s) => (
               <div key={s.investor} style={{ marginBottom: 8, fontSize: 13 }}>
-                <b>{s.investor}</b> <span className="muted">{shortDate(s.date)} · {s.matches}종목</span>
+                <b>{s.investor}</b> <span className="muted">{shortDate(s.date)} · {s.data_ok === false ? "조회 실패" : `${s.matches}종목`}</span>
                 <div className="muted">{s.top.length ? s.top.map((t) => `${t.name}(${t.streak_days}일)`).join(" · ") : "해당 없음"}</div>
               </div>
             ))}

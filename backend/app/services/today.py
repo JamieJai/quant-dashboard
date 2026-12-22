@@ -155,7 +155,7 @@ def kr_actions(verdicts: dict[str, str]) -> dict[str, Any]:
             "return_since_start_pct": etf.get("return_since_start_pct"),
         },
         "screening": [
-            {"investor": s["investor"], "date": s["date"], "matches": s["matches"],
+            {"investor": s["investor"], "date": s["date"], "matches": s["matches"], "data_ok": s.get("data_ok", True),
              "top": [{"code": t["code"], "name": t["name"], "streak_days": t["streak_days"]} for t in s["top"][:5]]}
             for s in screening.get("investors", [])
         ],

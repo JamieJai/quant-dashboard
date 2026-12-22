@@ -129,12 +129,18 @@ def screening() -> dict[str, Any]:
         if not files:
             continue
         rows = read_csv(files[-1])
+        stamp = files[-1].name.split("_")[3]
+        # The KRX fetch fails silently (empty frame -> 0 matches). Fetched data is cached only
+        # when non-empty, so 0 matches with no cache file for that date means "fetch failed".
+        cached = (settings.stock_root / "cache/krx_investor_flow" / investor / f"KOSPI_{stamp}.csv.gz").is_file()
+        data_ok = bool(rows) or cached
         top = sorted(rows, key=lambda r: -(to_float(r.get("pension_net_buy_amount_sum_eok")) or 0))[:15]
         out.append(
             {
                 "investor": investor,
-                "date": ymd(files[-1].name.split("_")[3]),
+                "date": ymd(stamp),
                 "matches": len(rows),
+                "data_ok": data_ok,
                 "top": [
                     {
                         "code": r.get("code"),

@@ -52,6 +52,10 @@ def test_kr_bundle():
     assert trades[-1]["cum_pnl_krw"] == 20000
     assert [m["month"] for m in d["paper"]["monthly"]] == ["2026-08", "2026-09"]
     assert d["screening"]["investors"][0]["top"][0]["streak_days"] == 14
+    inv = {i["investor"]: i for i in d["screening"]["investors"]}
+    assert inv["연기금"]["data_ok"] is True  # has matches
+    assert inv["금융투자"]["data_ok"] is True and inv["금융투자"]["matches"] == 0  # fetched, genuinely empty
+    assert inv["외국인"]["data_ok"] is False  # empty and never fetched -> fetch failure
     r = {i["id"]: i for i in d["research"]["items"]}
     assert r["H11"]["verdict"] == "DEVELOPMENT_REJECTED" and r["H11"]["period"] == "2014–2022"
     assert r["H11"]["ablations"] == {"value": -0.005}

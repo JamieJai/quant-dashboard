@@ -162,6 +162,7 @@ export interface KrData {
       investor: string;
       date: string;
       matches: number;
+      data_ok?: boolean;
       top: { code: string; name: string; market: string; market_cap_eok: number; streak_days: number; bucket: number; net_buy_sum_eok: number; net_buy_cap_ratio: number }[];
     }[];
   };
@@ -258,7 +259,7 @@ export interface TodayData {
       verdict: Verdict | undefined;
       return_since_start_pct: number | null;
     };
-    screening: { investor: string; date: string; matches: number; top: { code: string; name: string; streak_days: number }[] }[];
+    screening: { investor: string; date: string; matches: number; data_ok?: boolean; top: { code: string; name: string; streak_days: number }[] }[];
     pre_breakout_verdict: Verdict | undefined;
   };
 }

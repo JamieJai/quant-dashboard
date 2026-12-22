@@ -169,7 +169,7 @@ export default function Kr() {
           <Card
             className="span-2"
             title={`수급 연속 순매수 스크리닝 (${scr?.date ?? "–"})`}
-            meta={<Seg value={investor} onChange={setInvestor} options={screening.investors.map((i) => ({ value: i.investor, label: `${i.investor} ${i.matches}` }))} />}
+            meta={<Seg value={investor} onChange={setInvestor} options={screening.investors.map((i) => ({ value: i.investor, label: `${i.investor} ${i.data_ok === false ? "✕" : i.matches}` }))} />}
             explain="시총 5,000억 이상 · 5/10/15일 연속 순매수. 검증된 매매 신호가 아니라 관찰 목록입니다. 순매수 합계 상위 15개."
           >
             {scr && scr.top.length ? (
@@ -192,6 +192,8 @@ export default function Kr() {
                   </tbody>
                 </table>
               </div>
+            ) : scr?.data_ok === false ? (
+              <div className="empty">이 날 {scr.investor} 데이터를 KRX에서 받지 못했습니다(조회 실패). 0종목은 '매수 없음'이 아니라 '확인 불가'입니다.</div>
             ) : (
               <div className="empty">해당 조건 종목 없음</div>
             )}
