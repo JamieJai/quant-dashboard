@@ -195,7 +195,7 @@ export default function Today() {
             </div>
           </Card>
 
-          <Card title="한국 · 수급 스크리닝 (참고용)" explain="연기금, 금융투자, 외국인의 연속 순매수 종목입니다. 검증된 매수 신호가 아니라 관심 종목 목록입니다. pre-breakout 페이퍼 전략은 검증에 실패해 여기서는 다루지 않습니다.">
+          <Card title="한국 · 수급 스크리닝 (참고용)" explain="연기금·금융투자의 연속 순매수 종목입니다(외국인은 KRX 조회 실패가 잦아 제외). 검증된 매수 신호가 아니라 관심 종목 목록입니다. pre-breakout 페이퍼 전략은 검증에 실패해 여기서는 다루지 않습니다.">
             <StrategyNote v={kr.pre_breakout_verdict} what="한국 개별종목 전략" />
             {kr.screening.map((s) => (
               <div key={s.investor} style={{ marginBottom: 8, fontSize: 13 }}>

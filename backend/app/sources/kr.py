@@ -156,7 +156,13 @@ def screening() -> dict[str, Any]:
                 ],
             }
         )
-    return {"investors": out}
+    return {"investors": latest_only(out)}
+
+
+def latest_only(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """An investor dropped from the screener (INVESTOR_NAMES) leaves its last file behind: hide stale ones."""
+    latest = max((r["date"] or "" for r in rows), default="")
+    return [r for r in rows if (r["date"] or "") == latest]
 
 
 def surge_gate() -> dict[str, Any]:

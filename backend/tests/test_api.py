@@ -143,3 +143,11 @@ def test_scrub_home():
 
     d = {"a": "/h/u/x/y.json", "b": ["/h/u", 3], "c": {"d": "plain"}}
     assert scrub_home(d, "/h/u") == {"a": "x/y.json", "b": ["~", 3], "c": {"d": "plain"}}
+
+
+def test_screening_hides_dropped_investor():
+    from app.sources.kr import latest_only
+
+    rows = [{"investor": "연기금", "date": "2026-12-23"}, {"investor": "외국인", "date": "2026-12-22"}]
+    assert [r["investor"] for r in latest_only(rows)] == ["연기금"]
+    assert latest_only([]) == []
