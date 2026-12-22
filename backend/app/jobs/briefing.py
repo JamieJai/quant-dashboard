@@ -173,6 +173,52 @@ def zone(z: float, slope: float) -> dict[str, str]:
     return {"key": "broken", "label": "채널 이탈 (-2σ 아래)"}
 
 
+def plan(last: float | None, ch: dict[str, Any] | None, rule: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Concrete buy plan for one candidate.
+
+    rule given (a stock the US champion actually bought): the validated execution contract -
+    buy at the next regular open, fixed take-profit / stop-loss, max hold. Prices are estimated
+    from the last close.
+    Otherwise a technical plan from the regression channel (NOT validated): first buy at
+    min(last, regression line), add at -1 sigma, stop below -2 sigma, target +1 sigma.
+    """
+    if last is None or last <= 0:
+        return {"kind": "none", "reason": "가격 데이터 없음"}
+    if rule:
+        tp, sl = float(rule.get("take_profit") or 0.08), float(rule.get("stop_loss") or 0.04)
+        return {
+            "kind": "champion", "status": "now", "buy1": last, "buy2": None,
+            "stop": last * (1 - sl), "target": last * (1 + tp), "stop_pct": -sl, "target_pct": tp,
+            "rr": tp / sl if sl else None, "hold_days": rule.get("hold_days", 7),
+        }
+    if not ch:
+        return {"kind": "none", "reason": "가격 데이터 부족"}
+    key = ch["zone"]["key"]
+    if key.startswith("downtrend"):
+        return {"kind": "none", "reason": "하락 추세 · 매수 보류"}
+    if key == "broken":
+        return {"kind": "none", "reason": "채널 이탈 · 반등 확인 전 보류"}
+    buy1 = min(last, ch["mid"])
+    buy2, stop, target = ch["lower1"], ch["lower2"] * 0.99, ch["upper1"]
+    target_pct, stop_pct = target / buy1 - 1, stop / buy1 - 1
+    return {
+        "kind": "channel", "status": "now" if last <= ch["mid"] * 1.005 else "wait",
+        "buy1": buy1, "buy2": buy2 if buy2 < buy1 else None, "stop": stop, "target": target,
+        "stop_pct": stop_pct, "target_pct": target_pct,
+        "rr": target_pct / -stop_pct if stop_pct < 0 else None, "hold_days": None,
+    }
+
+
+def champion_track(fwd: dict[str, Any]) -> dict[str, Any] | None:
+    """What actually happened to the champion's picks so far (prospective, net of costs)."""
+    t = fwd.get("trade_level") or {}
+    net, ex = t.get("net_return") or {}, t.get("excess_vs_spy") or {}
+    if not net.get("n"):
+        return None
+    return {"n": net.get("n"), "net_mean": net.get("mean"), "win_rate": net.get("hit_rate"),
+            "excess_spy_mean": ex.get("mean"), "since": min((d.get("signal_date") for d in fwd.get("dates") or [] if d.get("signal_date")), default=None)}
+
+
 def composite(model_score: float, checks: list[bool]) -> int:
     return round(0.6 * max(0.0, min(model_score, 100.0)) + 40 * sum(checks) / len(checks))
 
@@ -212,6 +258,8 @@ def build_us() -> dict[str, Any]:
     selected = {str(t).upper() for t in (read_json(uni_files[-1]) or {}).get("tickers", [])} if uni_files else set()
     filt = {s.get("ticker"): (s.get("preopen_filter") or {}).get("filter_reason") for s in signal.get("selected_slots") or []}
     ranking = (signal.get("full_ranking") or [])[:12]
+    rule = signal.get("execution_contract") or {}
+    fwd = read_json(settings.champion_forward) or {}
 
     cands = []
     for r in ranking:
@@ -231,6 +279,7 @@ def build_us() -> dict[str, Any]:
             "selected": t in selected, "filter_reason": filt.get(t),
             "last": bars[-1]["close"] if bars else None, "r5": ret(bars, 5), "r20": r20,
             "checks": checks, "composite": composite(score, list(checks.values())), "channel": ch,
+            "plan": plan(bars[-1]["close"] if bars else None, ch, rule if t in selected else None),
         })
     cands.sort(key=lambda c: -c["composite"])
 
@@ -263,6 +312,7 @@ def build_us() -> dict[str, Any]:
         "indices": [_index_row(n, idx[t]) for t, n in US_INDEX.items()] + ([_index_row("VIX", vix)] if vix else []),
         "sectors": sectors, "story": story, "candidates": cands, "market_news": market_news,
         "regime": ranking[0].get("regime") if ranking else None,
+        "track": champion_track(fwd),
     }
 
 
@@ -318,6 +368,7 @@ def build_kr() -> dict[str, Any]:
             "last": bars[-1]["close"] if bars else None, "r5": ret(bars, 5), "r20": r20,
             "model_score": flow_score, "checks": checks, "composite": composite(flow_score, list(checks.values())),
             "channel": ch, "news": news_by.get(code, []),
+            "plan": plan(bars[-1]["close"] if bars else None, ch),
         })
     cands.sort(key=lambda c: -c["composite"])
 
@@ -336,6 +387,7 @@ def build_kr() -> dict[str, Any]:
         "price_date": kospi[-1]["date"] if kospi else None,
         "indices": [_index_row("코스피", kospi), _index_row("코스닥", kosdaq)],
         "sectors": sectors, "story": story, "candidates": cands, "market_news": market_news,
+        "track": None,
     }
 
 

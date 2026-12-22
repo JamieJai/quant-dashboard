@@ -228,3 +228,17 @@ tr.detail-row td { background: var(--surface-2); }
 .ai-p { margin: 0 0 4px; font-size: 14px; line-height: 1.6; }
 .ai-watch { padding: 6px 0; border-top: 1px solid var(--border); }
 .ai-watch:first-of-type { border-top: 0; }
+
+/* buy plan */
+.plan-expect { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); margin-bottom: 12px; }
+.plan-big { font-size: 18px; font-weight: 700; margin-top: 2px; }
+.plan-budget { font-size: 13px; margin-bottom: 12px; }
+.plan-budget input { width: 120px; font: inherit; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit; text-align: right; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.plan { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
+.plan-head { display: flex; align-items: center; gap: 6px; }
+.plan-buy { display: flex; align-items: baseline; gap: 8px; }
+.plan-buy b { font-size: 17px; }
+.plan-buy .muted:last-child { margin-left: auto; }
+.plan-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; flex-wrap: wrap; }
+@media (max-width: 700px) { .plan-expect { grid-template-columns: 1fr; gap: 6px; } }

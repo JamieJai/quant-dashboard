@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useBriefing } from "../api/client";
-import type { AiBrief, AiMarket, BriefCandidate, MarketBrief, NewsItem, SectorRow } from "../api/types";
+import type { AiBrief, AiMarket, BriefCandidate, BuyPlan, MarketBrief, NewsItem, SectorRow } from "../api/types";
 import { LineSeriesChart } from "../components/charts";
 import { Card, Loading, Seg } from "../components/ui";
 import { num, pct, tone } from "../format";
@@ -171,11 +171,137 @@ function AiCard({ a, meta }: { a: AiMarket; meta: AiBrief }) {
   );
 }
 
+
+function useStoredNum(key: string, initial: number): [number, (v: number) => void] {
+  const [v, setV] = useState<number>(() => Number(localStorage.getItem(key)) || initial);
+  useEffect(() => localStorage.setItem(key, String(v)), [key, v]);
+  return [v, setV];
+}
+
+const shares = (budget: number, px: number | undefined | null) => (px && px > 0 ? Math.floor(budget / px) : 0);
+
+function PlanTile({ c, m, budget }: { c: BriefCandidate; m: Mkt; budget: number }) {
+  const p = c.plan as BuyPlan;
+  const split = !!p.buy2;
+  const q1 = shares(split ? budget / 2 : budget, p.buy1);
+  const q2 = split ? shares(budget / 2, p.buy2) : 0;
+  const bad = p.rr != null && p.rr < 1;
+  return (
+    <div className="plan">
+      <div className="plan-head">
+        <b>{c.ticker ?? c.name}</b>
+        <span className="muted"> {c.sector_name ?? c.sector ?? ""}</span>
+        <span className={`badge ${p.kind === "champion" ? "b-good" : p.status === "now" ? "b-info" : "b-neutral"}`} style={{ marginLeft: "auto" }}>
+          {p.kind === "champion" ? "챔피언 매수" : p.status === "now" ? "지금 가격 OK" : "내려오면 매수"}
+        </span>
+      </div>
+      <div className="plan-buy">
+        <span className="muted">{p.kind === "champion" ? "매수" : "1차 매수"}</span>
+        <b>{p.kind === "champion" ? "내일 시초가" : `${price(m, p.buy1)} 이하`}</b>
+        {q1 > 0 && <span className="muted">{q1}주</span>}
+      </div>
+      {split && (
+        <div className="plan-buy">
+          <span className="muted">2차 매수</span>
+          <b>{price(m, p.buy2)} 이하</b>
+          {q2 > 0 && <span className="muted">{q2}주</span>}
+        </div>
+      )}
+      <div className="plan-row">
+        <span>목표 <b className="pos">{price(m, p.target)}</b> <span className="pos">({pct(p.target_pct, 1)})</span></span>
+        <span>손절 <b className="neg">{price(m, p.stop)}</b> <span className="neg">({pct(p.stop_pct, 1)})</span></span>
+      </div>
+      <div className="plan-row muted">
+        <span>
+          손익비 {p.rr != null ? p.rr.toFixed(1) : "–"}
+          {bad ? " · 손실폭이 목표보다 커서 불리" : ""}
+        </span>
+        <span>{p.hold_days ? `최대 ${p.hold_days}거래일 보유` : `현재가 ${price(m, c.last)}`}</span>
+      </div>
+    </div>
+  );
+}
+
+function PlanCard({ b, m }: { b: MarketBrief; m: Mkt }) {
+  const [budget, setBudget] = useStoredNum(m === "us" ? "qd-plan-usd" : "qd-plan-krw", m === "us" ? 1000 : 1_000_000);
+  const withPlan = b.candidates.filter((c) => c.plan && c.plan.kind !== "none");
+  const champ = withPlan.filter((c) => c.plan!.kind === "champion");
+  const tech = withPlan.filter((c) => c.plan!.kind === "channel").sort((a, z) => z.composite - a.composite).slice(0, 4);
+  const shown = [...champ, ...tech];
+  const held = b.candidates.filter((c) => c.plan?.kind === "none").slice(0, 6);
+  const t = b.track;
+  return (
+    <Card
+      title="💰 매수 플랜 · 얼마에 사고, 어디서 팔까"
+      meta={`가격 기준 ${b.price_date ?? "–"}`}
+      explain={
+        "챔피언 매수 종목은 검증 중인 규칙 그대로(시초가 매수 · 익절/손절 고정)입니다. 나머지는 회귀 채널로 계산한 참고선입니다: " +
+        "1차는 현재가와 회귀선 중 낮은 값, 2차는 -1σ, 손절은 -2σ 바로 아래, 목표는 +1σ. 지정가 주문으로 걸어두는 용도이며 검증된 전략이 아닙니다."
+      }
+    >
+      <div className="plan-expect">
+        {m === "us" && t ? (
+          <>
+            <div>
+              <span className="muted">기대 수익률 (챔피언 실제 기록, {t.since ?? ""}~ · {t.n}건)</span>
+              <div className="plan-big">
+                <span className={tone(t.net_mean)}>건당 {pct(t.net_mean, 1)}</span>
+                <span className="muted"> · 승률 {Math.round(t.win_rate * 100)}% · S&P500 대비 </span>
+                <span className={tone(t.excess_spy_mean)}>{pct(t.excess_spy_mean, 1)}p</span>
+              </div>
+            </div>
+            <div className="muted" style={{ fontSize: 12.5 }}>
+              {t.net_mean < 0
+                ? "시장보다는 조금 나았지만, 비용 뺀 절대 수익은 아직 마이너스입니다. 금액은 잃어도 되는 만큼만."
+                : "비용 뺀 평균 수익이 플러스입니다. 다만 표본이 쌓이는 중이니 금액은 정해둔 한도 안에서."}
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <span className="muted">기대 수익률</span>
+              <div className="plan-big muted">검증된 수치 없음</div>
+            </div>
+            <div className="muted" style={{ fontSize: 12.5 }}>
+              한국은 사전검증을 통과한 종목 모델이 없습니다(H11·H12 기각). 아래 목표·손절은 차트 기준 참고선이고, 기대 수익을 뜻하지 않습니다.
+            </div>
+          </>
+        )}
+      </div>
+      <div className="plan-budget">
+        종목당 투자금{" "}
+        <input
+          type="number"
+          inputMode="numeric"
+          value={budget}
+          step={m === "us" ? 100 : 100_000}
+          min={0}
+          onChange={(e) => setBudget(Math.max(0, Number(e.target.value)))}
+        />{" "}
+        {m === "us" ? "달러" : "원"} <span className="muted">· 2차 매수가 있으면 반씩 나눠 계산</span>
+      </div>
+      {shown.length > 0 ? (
+        <div className="plan-grid">
+          {shown.map((c) => <PlanTile key={c.ticker ?? c.code} c={c} m={m} budget={budget} />)}
+        </div>
+      ) : (
+        <div className="callout">오늘은 매수 플랜이 나오는 종목이 없습니다. 상위 후보가 모두 하락 추세이거나 급반등 뒤라 추격 구간입니다. 쉬는 것도 전략입니다.</div>
+      )}
+      {held.length > 0 && (
+        <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+          보류: {held.map((c) => `${c.ticker ?? c.name}(${c.plan!.reason})`).join(", ")}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function Market({ b, m, ai }: { b: MarketBrief; m: Mkt; ai: AiBrief | null }) {
   const [open, setOpen] = useState<string | null>(null);
   const id = (c: BriefCandidate) => c.ticker ?? c.code ?? "";
   return (
     <div className="grid" style={{ gap: 16 }}>
+      <PlanCard b={b} m={m} />
       {ai?.[m] && <AiCard a={ai[m]!} meta={ai} />}
       <Card title="① 지금 시장 흐름" meta={`가격 기준 ${b.price_date ?? "–"}`}>
         <ol className="story">
@@ -221,7 +347,7 @@ function Market({ b, m, ai }: { b: MarketBrief; m: Mkt; ai: AiBrief | null }) {
             <thead>
               <tr>
                 <th>종목</th><th className="r">종합</th><th className="r">모델</th><th>시황 체크</th><th>회귀 위치</th>
-                <th className="r">현재가</th><th className="r">매매 가능선</th><th className="r">20일</th>
+                <th className="r">현재가</th><th className="r">매수 시작가</th><th className="r">20일</th>
               </tr>
             </thead>
             <tbody>
@@ -249,7 +375,9 @@ function Market({ b, m, ai }: { b: MarketBrief; m: Mkt; ai: AiBrief | null }) {
                     </td>
                     <td>{c.channel ? <span className={`badge ${ZONE_CLASS[c.channel.zone.key] ?? "b-neutral"}`}>{c.channel.zone.label}</span> : "–"}</td>
                     <td className="r">{price(m, c.last)}</td>
-                    <td className="r">{tradable(c) && c.channel ? `${price(m, c.channel.lower1)} ~ ${price(m, c.channel.mid)}` : <span className="muted">하락 추세</span>}</td>
+                    <td className="r">
+                      {c.plan?.kind === "champion" ? "시초가" : c.plan && c.plan.kind !== "none" ? `${price(m, c.plan.buy1)} 이하` : <span className="muted">보류</span>}
+                    </td>
                     <td className={`r ${tone(c.r20)}`}>{pct(c.r20, 1)}</td>
                   </tr>,
                   isOpen && (

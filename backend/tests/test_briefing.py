@@ -45,3 +45,35 @@ def test_rss_drops_non_http_links(monkeypatch):
     items = briefing.rss("https://feed.example")
     assert [i["title"] for i in items] == ["Good"]
     assert items[0]["source"] == "Src"
+
+
+def _ch(key="normal", mid=100.0, lo1=95.0, lo2=90.0, hi1=105.0):
+    return {"zone": {"key": key}, "mid": mid, "lower1": lo1, "lower2": lo2, "upper1": hi1}
+
+
+def test_plan_champion_uses_contract():
+    p = briefing.plan(50.0, None, {"take_profit": 0.08, "stop_loss": 0.04, "hold_days": 7})
+    assert p["kind"] == "champion" and p["status"] == "now"
+    assert abs(p["stop"] - 48.0) < 1e-9 and abs(p["target"] - 54.0) < 1e-9 and p["rr"] == 2.0
+
+
+def test_plan_channel_now_and_wait():
+    now = briefing.plan(98.0, _ch())
+    assert now["kind"] == "channel" and now["status"] == "now" and now["buy1"] == 98.0 and now["buy2"] == 95.0
+    assert now["stop"] < 90.0 and now["target"] == 105.0 and now["rr"] > 0
+    wait = briefing.plan(103.0, _ch())
+    assert wait["status"] == "wait" and wait["buy1"] == 100.0
+
+
+def test_plan_holds_in_downtrend_and_break():
+    assert briefing.plan(98.0, _ch("downtrend"))["kind"] == "none"
+    assert briefing.plan(85.0, _ch("broken"))["kind"] == "none"
+    assert briefing.plan(None, _ch())["kind"] == "none"
+
+
+def test_champion_track():
+    fwd = {"trade_level": {"net_return": {"n": 10, "mean": -0.01, "hit_rate": 0.4}, "excess_vs_spy": {"mean": 0.003}},
+           "dates": [{"signal_date": "2026-08-04"}, {"signal_date": "2026-08-03"}]}
+    t = briefing.champion_track(fwd)
+    assert t == {"n": 10, "net_mean": -0.01, "win_rate": 0.4, "excess_spy_mean": 0.003, "since": "2026-08-03"}
+    assert briefing.champion_track({}) is None

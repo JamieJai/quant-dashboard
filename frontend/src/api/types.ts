@@ -279,10 +279,19 @@ export interface BriefCandidate {
   last: number | null; r5: number | null; r20: number | null;
   checks: { sector_strong: boolean; relative_strength: boolean; in_trade_zone: boolean };
   composite: number; channel: Channel | null; news: NewsItem[];
+  plan?: BuyPlan;
 }
+export interface BuyPlan {
+  kind: "champion" | "channel" | "none";
+  reason?: string; status?: "now" | "wait";
+  buy1?: number; buy2?: number | null; stop?: number; target?: number;
+  stop_pct?: number; target_pct?: number; rr?: number | null; hold_days?: number | null;
+}
+export interface ChampionTrack { n: number; net_mean: number; win_rate: number; excess_spy_mean: number; since: string | null }
 export interface MarketBrief {
   price_date: string | null; market_date?: string | null; regime?: string | null;
   indices: IndexRow[]; sectors: SectorRow[]; story: string[]; candidates: BriefCandidate[]; market_news: NewsItem[];
+  track?: ChampionTrack | null;
 }
 export interface AiMarket {
   headline: string; flow: string[]; news_read: string[]; signal_fit: string[]; risks: string[];
