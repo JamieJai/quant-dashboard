@@ -1,0 +1,13 @@
+[Unit]
+Description=Telegram alert: %i failed
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quant-dashboard/backend
+# QD_ALERT_PROFILE=<name in TELEGRAM_BOTS> lives outside the repo
+EnvironmentFile=-%h/.config/quant-dashboard/alert.env
+ExecStart=%h/quant-dashboard/backend/.venv/bin/python -m app.jobs.notify_failure %i
+TimeoutStartSec=60
+ProtectSystem=strict
+ReadOnlyPaths=%h/phoenix_ai_core_mvp %h/python-stock
+ReadWritePaths=%h/quant-dashboard/var
