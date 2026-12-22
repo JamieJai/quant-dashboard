@@ -183,7 +183,7 @@ export interface KrData {
 export interface UnitRow {
   unit: string;
   scope: "user" | "system";
-  app: "phoenix" | "python-stock";
+  app: "phoenix" | "python-stock" | "quant-dashboard";
   description: string;
   health: "ok" | "degraded" | "failed" | "disabled";
   kind: "daemon" | "timer" | "service";

@@ -95,7 +95,9 @@ def units() -> list[dict[str, Any]]:
                 {
                     "unit": svc,
                     "scope": label,
-                    "app": "phoenix" if svc.startswith("phoenix") else "python-stock",
+                    "app": next(
+                        (a for a in ("phoenix", "python-stock", "quant-dashboard") if svc.startswith(a)), "python-stock"
+                    ),
                     "description": b.get("Description", ""),
                     "health": health,
                     "kind": "daemon" if is_daemon else ("timer" if has_timer else "service"),

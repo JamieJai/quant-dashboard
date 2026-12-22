@@ -133,12 +133,18 @@ function AiCard({ a, meta }: { a: AiMarket; meta: AiBrief }) {
         {lines.map((l, i) => <p key={i} className="ai-p">{l}</p>)}
       </div>
     );
+  const ageH = (Date.now() - new Date(meta.generated_at).getTime()) / 3_600_000;
   return (
     <Card
       title={`AI 시황 해설 · ${a.headline}`}
       meta={`${meta.generated_at.replace("T", " ").slice(5, 16)} · Claude`}
       explain="아래 숫자와 기사 제목만 보고 Claude가 쓴 해설입니다. 매매 지시가 아니며, 틀릴 수 있으니 근거 숫자를 함께 확인하세요."
     >
+      {ageH > 12 && (
+        <div className="neg" style={{ fontSize: 13, marginBottom: 8 }}>
+          ⚠ 해설이 {Math.floor(ageH)}시간 전 것입니다. 정상이면 최대 10시간마다 갱신되니, 시스템 탭에서 ai-brief 작업과 Claude 로그인 상태를 확인하세요.
+        </div>
+      )}
       <div className="grid cols-2">
         <div>
           {sec("시장 흐름", a.flow)}
