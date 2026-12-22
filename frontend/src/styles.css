@@ -162,6 +162,9 @@ tr:last-child td { border-bottom: 0; }
 button, .seg button { font: inherit; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .seg button { background: transparent; border: 0; padding: 4px 10px; color: var(--text-secondary); cursor: pointer; font-size: 12.5px; }
+.seg button { white-space: nowrap; }
+.page-head > :last-child { flex-shrink: 0; }
+@media (max-width: 700px) { .page-head { flex-wrap: wrap; align-items: flex-start; } }
 .seg button.on { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
 .linkish { background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 12px; text-decoration: underline; padding: 0; }
 
