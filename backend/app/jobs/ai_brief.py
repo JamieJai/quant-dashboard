@@ -29,6 +29,8 @@ PROMPT = """너는 개인 투자자를 돕는 시황 해설자다. 아래 <data>
 - 데이터에 없는 숫자, 사건, 전망을 지어내지 않는다. 모르면 언급하지 않는다.
 - 매수/매도를 지시하지 않는다. "관심", "주의", "확인 필요" 수준으로만 표현한다.
 - 종합점수와 매매 가능선(회귀 채널)은 검증되지 않은 참고 지표다. 미국 챔피언 모델은 전향 검증에서 아직 우위가 확인되지 않았고, 한국은 검증된 종목 모델이 없다. 이 사실과 어긋나는 확신을 표현하지 않는다.
+- 각 종목의 plan은 화면의 '매수 플랜' 카드와 같은 값이다. plan이 보류(kind "none")인 종목을 watch에 넣으면 caution에 보류 이유를 꼭 적고, 매수가·목표가를 새로 만들지 않는다. 가격을 말할 때는 plan의 숫자만 쓴다.
+- champion_track(챔피언 실제 매매 기록)이 있으면 기대 수익을 이 숫자보다 좋게 말하지 않는다.
 - 문장은 짧고 쉽게. 투자 초보도 이해하도록.
 
 출력은 JSON 하나만, 코드블록 없이:
@@ -65,11 +67,22 @@ def compact(b: dict[str, Any] | None) -> dict[str, Any] | None:
                 "zone": c["channel"]["zone"]["label"] if c.get("channel") else None,
                 "z": round(c["channel"]["z"], 2) if c.get("channel") else None,
                 "headlines": [n["title"] for n in c.get("news", [])[:3]],
+                "plan": _plan(c.get("plan")),
             }
             for c in b.get("candidates", [])[:8]
         ],
         "market_headlines": [n["title"] for n in b.get("market_news", [])[:6]],
+        "champion_track": b.get("track"),
     }
+
+
+def _plan(p: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not p:
+        return None
+    if p.get("kind") == "none":
+        return {"kind": "none", "reason": p.get("reason")}
+    keep = ("kind", "status", "buy1", "buy2", "stop", "target", "target_pct", "stop_pct", "rr", "hold_days")
+    return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in p.items() if k in keep and v is not None}
 
 
 def parse(text: str) -> dict[str, Any]:

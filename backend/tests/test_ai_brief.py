@@ -18,3 +18,17 @@ def test_parse_rejects_bad_block():
 
 def test_compact_handles_missing_market():
     assert ai_brief.compact(None) is None
+
+
+def test_compact_includes_plan_and_track():
+    from app.jobs.ai_brief import compact
+
+    b = {"candidates": [{"ticker": "X", "composite": 70, "model_score": 80.4, "checks": {}, "news": [],
+                         "plan": {"kind": "channel", "buy1": 10.123456, "buy2": None, "rr": 0.5}},
+                        {"ticker": "Y", "composite": 60, "model_score": 50, "checks": {}, "news": [],
+                         "plan": {"kind": "none", "reason": "하락 추세 · 매수 보류", "buy1": 1.0}}],
+         "track": {"n": 3}}
+    c = compact(b)
+    assert c["top_candidates"][0]["plan"] == {"kind": "channel", "buy1": 10.1235, "rr": 0.5}
+    assert c["top_candidates"][1]["plan"] == {"kind": "none", "reason": "하락 추세 · 매수 보류"}
+    assert c["champion_track"] == {"n": 3}
