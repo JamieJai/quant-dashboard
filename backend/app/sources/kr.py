@@ -171,3 +171,56 @@ def h7() -> dict[str, Any]:
         "status": d.get("status") or d.get("program_status"),
         "file": file_info(settings.h7_status),
     }
+
+
+def research_verdicts() -> dict[str, Any]:
+    """One-shot development verdicts of preregistered KR stock-selection hypotheses."""
+    d = read_json(settings.h11_h12_result) or {}
+    decision = d.get("decision") or {}
+    if not decision:
+        return {"items": [], "file": file_info(settings.h11_h12_result)}
+    h11 = (d.get("H11") or {}).get("metrics") or {}
+    ablations = {
+        k.removeprefix("H11_ablation_").removesuffix("_only"): ((d.get(k) or {}).get("metrics") or {}).get(
+            "annualized_excess_arith"
+        )
+        for k in d
+        if k.startswith("H11_ablation_")
+    }
+    add = (d.get("H12") or {}).get("addition") or {}
+    panel = d.get("panel") or {}
+    years = [y.get("year") for y in h11.get("yearly") or []]
+    period = f"{years[0]}–{years[-1]}" if years else f"{str(panel.get('first', ''))[:4]}–{str(panel.get('last', ''))[:4]}"
+    reb = sorted(add.get("per_rebalance") or {})
+    h12_period = f"{reb[0][:4]}–{reb[-1][:4]}" if reb else period
+    items = [
+        {
+            "id": "H11",
+            "name": "다요인 월간 (가치·수익성·모멘텀·저변동)",
+            "verdict": decision.get("H11"),
+            "period": period,
+            "metrics": {
+                "annual_excess": h11.get("annualized_excess_arith"),
+                "nw_t": h11.get("nw_t_monthly_excess"),
+                "mdd": h11.get("mdd_strategy"),
+                "mdd_bench": h11.get("mdd_benchmark"),
+                "positive_year_share": h11.get("positive_excess_year_share"),
+            },
+            "ablations": ablations,
+        },
+        {
+            "id": "H12",
+            "name": "KOSPI200 신규 편입 이벤트",
+            "verdict": decision.get("H12"),
+            "period": h12_period,
+            "metrics": {
+                "mean_per_event": add.get("mean_net_excess_per_event"),
+                "t_clustered": add.get("t_rebalance_clustered"),
+                "positive_share": add.get("positive_rebalance_share"),
+                "n_events": add.get("n_stock_events"),
+                "n_rebalances": add.get("n_rebalances"),
+            },
+            "ablations": {},
+        },
+    ]
+    return {"generated_kst": d.get("generated_kst"), "items": items, "file": file_info(settings.h11_h12_result)}

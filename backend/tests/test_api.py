@@ -52,6 +52,10 @@ def test_kr_bundle():
     assert trades[-1]["cum_pnl_krw"] == 20000
     assert [m["month"] for m in d["paper"]["monthly"]] == ["2026-08", "2026-09"]
     assert d["screening"]["investors"][0]["top"][0]["streak_days"] == 14
+    r = {i["id"]: i for i in d["research"]["items"]}
+    assert r["H11"]["verdict"] == "DEVELOPMENT_REJECTED" and r["H11"]["period"] == "2014–2022"
+    assert r["H11"]["ablations"] == {"value": -0.005}
+    assert r["H12"]["metrics"]["t_clustered"] == 0.03
 
 
 def test_unknown_api_is_404_and_spa_needs_build():

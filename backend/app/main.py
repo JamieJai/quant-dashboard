@@ -41,6 +41,7 @@ kr_bundle = _cached(lambda: {
     "screening": kr.screening(),
     "surge": kr.surge_gate(),
     "h7": kr.h7(),
+    "research": kr.research_verdicts(),
 })
 today_bundle = _cached(lambda: today.build(overview()["validation"]))
 system_bundle = _cached(lambda: {"units": systemd.units()})

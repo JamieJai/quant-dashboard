@@ -12,6 +12,8 @@ const GATE_LABEL: Record<string, string> = {
   "positive_month_rate<0.5": "수익 난 달 50% 미만",
 };
 
+const ABL: Record<string, string> = { value: "가치", quality: "수익성", momentum: "모멘텀", low_vol: "저변동" };
+
 const EXIT: Record<string, string> = { stop: "손절", target: "익절", time_exit: "기간만료" };
 
 export default function Kr() {
@@ -212,6 +214,55 @@ export default function Kr() {
             </div>
           </Card>
         </div>
+
+        {data.research.items.length > 0 && (
+          <Card
+            title="종목 선택 모델 검증 기록 (사전등록 · 1회 판정)"
+            meta={data.research.generated_kst?.slice(0, 10)}
+            explain="조건을 미리 고정해 두고 과거 데이터로 딱 한 번 채점한 결과입니다. 기각된 모델은 조건을 바꿔 같은 기간에 재시도하지 않습니다(과적합 방지)."
+          >
+            <div className="grid cols-2">
+              {data.research.items.map((it) => {
+                const m = it.metrics;
+                const rejected = (it.verdict ?? "").includes("REJECTED");
+                return (
+                  <div key={it.id}>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
+                      <strong>{it.id}</strong>
+                      <span className="muted">{it.name}</span>
+                      <span className={rejected ? "neg" : "pos"} style={{ marginLeft: "auto", fontWeight: 600 }}>
+                        {rejected ? "기각" : it.verdict ?? "–"}
+                      </span>
+                    </div>
+                    <dl className="kv">
+                      <dt>검증 기간</dt><dd>{it.period}</dd>
+                      {it.id === "H11" ? (
+                        <>
+                          <dt>KODEX200 대비 연 초과</dt><dd className={tone(m.annual_excess)}>{pct(m.annual_excess, 1)} <span className="muted">(기준 +3%)</span></dd>
+                          <dt>t 통계</dt><dd>{num(m.nw_t, 2)} <span className="muted">(기준 2)</span></dd>
+                          <dt>최대낙폭</dt><dd>{pct(m.mdd, 1)} <span className="muted">vs 지수 {pct(m.mdd_bench, 1)}</span></dd>
+                          <dt>요소별 단독</dt>
+                          <dd>
+                            {Object.entries(it.ablations).map(([k, v]) => (
+                              <span key={k} className={tone(v)} style={{ marginRight: 10 }}>{ABL[k] ?? k} {pct(v, 1)}</span>
+                            ))}
+                          </dd>
+                        </>
+                      ) : (
+                        <>
+                          <dt>1건당 초과수익</dt><dd className={tone(m.mean_per_event)}>{pct(m.mean_per_event, 1)}</dd>
+                          <dt>t 통계 (리밸런스 묶음)</dt><dd>{num(m.t_clustered, 2)} <span className="muted">(기준 2)</span></dd>
+                          <dt>이긴 리밸런스 비율</dt><dd>{rate(m.positive_share)} <span className="muted">(기준 60%)</span></dd>
+                          <dt>표본</dt><dd>{m.n_events ?? "–"}건 · {m.n_rebalances ?? "–"}회</dd>
+                        </>
+                      )}
+                    </dl>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
       </div>
     </>
   );

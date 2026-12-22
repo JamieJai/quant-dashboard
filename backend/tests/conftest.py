@@ -76,6 +76,14 @@ _w(PHX / "reports/research/challengers_v1/status_latest.json", {
 
 # --- python-stock ---
 reb = STK / "results/rebalancer"
+_w(STK / "results/stage3/h11_h12_development_result.json", {
+    "generated_kst": "2026-12-21T22:41:49+09:00",
+    "panel": {"first": "20140102", "last": "20221229"},
+    "H11": {"metrics": {"annualized_excess_arith": -0.018, "nw_t_monthly_excess": -0.34}},
+    "H11_ablation_value_only": {"metrics": {"annualized_excess_arith": -0.005}},
+    "H12": {"addition": {"mean_net_excess_per_event": 0.017, "t_rebalance_clustered": 0.03}},
+    "decision": {"H11": "DEVELOPMENT_REJECTED", "H12": "DEVELOPMENT_REJECTED"},
+})
 _w(reb / "status_latest.json", {"inception_date": "2026-09-28", "return_since_start_pct": -5.0, "nav_krw": 9.5e6, "positions": {}})
 reb.mkdir(parents=True, exist_ok=True)
 with sqlite3.connect(reb / "ledger.sqlite3") as c:

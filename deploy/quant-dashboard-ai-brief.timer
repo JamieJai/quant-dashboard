@@ -2,7 +2,9 @@
 Description=Claude market commentary: KR pre-open/close, US pre-open/close (KST)
 
 [Timer]
-OnCalendar=*-*-* 08:20,15:50,22:00 Asia/Seoul
+OnCalendar=*-*-* 08:20:00 Asia/Seoul
+OnCalendar=*-*-* 15:50:00 Asia/Seoul
+OnCalendar=*-*-* 22:00:00 Asia/Seoul
 OnCalendar=Tue..Sat *-*-* 06:40 Asia/Seoul
 Persistent=true
 

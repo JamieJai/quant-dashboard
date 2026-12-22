@@ -167,6 +167,17 @@ export interface KrData {
   };
   surge: { status: string; created_at_kst: string; failed_checks: string[]; metrics: Record<string, number> };
   h7: { data_progress: Record<string, number | string | boolean> | null };
+  research: {
+    generated_kst?: string;
+    items: {
+      id: string;
+      name: string;
+      verdict: string | null;
+      period: string;
+      metrics: Record<string, number | null>;
+      ablations: Record<string, number | null>;
+    }[];
+  };
 }
 
 export interface UnitRow {

@@ -47,6 +47,10 @@ class Settings:
             / "results/intraday_research/h7_small_capital_pilot/program/status_latest.json"
         )
 
+    @property
+    def h11_h12_result(self) -> Path:
+        return self.stock_root / "results/stage3/h11_h12_development_result.json"
+
     # --- phoenix (US) ---
     @property
     def progress(self) -> Path:
